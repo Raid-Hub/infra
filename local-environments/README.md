@@ -27,7 +27,7 @@ The keys belong to a Bungie developer app registered at https://www.bungie.net/e
 
 ## Known gaps
 
-`/status` on the local API returns a RabbitMQ error, so the site shows its red status banner. The API reads a queue named `pgcr_blocked`, but Services declares `pgcr_blocked_retry` (renamed in November 2025), so the lookup 404s on any stack built from current Services (Raid-Hub/API#188). It is the same on every branch of the site, so it does not affect before and after comparisons.
+`backend.sh` declares the `pgcr_blocked` queue the API's `/status` route reads, because current Services no longer declares it (Raid-Hub/API#188). Without it `/status` returns a RabbitMQ 404 and the site shows its red status banner.
 
 `process-single-pgcr` panics at its last step if RabbitMQ is unreachable. The instance is already committed by then, so `data.sh` judges success by counting rows in Postgres.
 

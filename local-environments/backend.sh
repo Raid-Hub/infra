@@ -67,6 +67,9 @@ set_env() {
         printf '%s=%s\n' "$1" "$2" >> .env
     fi
 }
+# The API's /status reads a queue named pgcr_blocked that current Services no longer declares (Raid-Hub/API#188).
+curl -s -u "$(compose_env rabbitmq RABBITMQ_DEFAULT_USER):$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)" -X PUT -H 'content-type: application/json' \
+    -d '{"durable":true}' -o /dev/null "http://localhost:15672/api/queues/%2F/pgcr_blocked" || true
 PG_PASSWORD="$( (cd "$SERVICES_DIR" && POSTGRES_PORT="$LOCAL_PG_PORT" docker compose -p "$LOCAL_PG_PROJECT" --env-file .env exec -T postgres printenv POSTGRES_PASSWORD) )"
 RABBIT_USER="$(compose_env rabbitmq RABBITMQ_DEFAULT_USER)"
 RABBIT_PASSWORD="$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)"

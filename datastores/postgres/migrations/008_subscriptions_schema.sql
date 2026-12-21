@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Subscriptions (alert destinations and match rules).
 -- Destinations: routing (channel_type, webhook_url) plus delivery health / deactivation fields.
 

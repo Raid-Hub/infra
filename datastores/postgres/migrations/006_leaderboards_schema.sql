@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Leaderboards Schema Migration
 -- Computed leaderboards and rankings
 

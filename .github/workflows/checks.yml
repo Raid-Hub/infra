@@ -54,3 +54,40 @@ jobs:
           cd ansible
           ansible-galaxy collection install -r requirements.yml
           ansible-lint
+
+  migrations:
+    runs-on: ubuntu-latest
+    env:
+      GOOSE_URL: https://github.com/pressly/goose/releases/download/v3.30.2/goose_linux_x86_64
+      GOOSE_SHA256: 82d5818c1f33a28396822ce6bbaa18d05ee1c4591ed4b2257a2395743f2d12b5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install goose
+        run: |
+          curl -fsSL -o goose "$GOOSE_URL"
+          echo "$GOOSE_SHA256  goose" | sha256sum -c -
+          sudo install goose /usr/local/bin/goose
+      - name: Start Postgres and ClickHouse as production runs them
+        run: |
+          docker run -d --name pg -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=password -e POSTGRES_DB=raidhub -p 5432:5432 \
+            -v "$PWD/datastores/postgres/init:/docker-entrypoint-initdb.d:ro" postgres:13
+          docker run -d --name ch -p 9000:9000 \
+            -v "$PWD/datastores/clickhouse/named_collections.xml:/etc/clickhouse-server/config.d/named_collections.xml:ro" \
+            -v "$PWD/datastores/clickhouse/users.xml:/etc/clickhouse-server/users.d/users.xml:ro" \
+            clickhouse/clickhouse-server:24.9.1
+          for i in $(seq 1 60); do docker exec pg pg_isready -U dev -d raidhub -q && docker exec ch clickhouse-client -q "select 1" >/dev/null 2>&1 && break; sleep 2; done
+          sleep 5
+      - name: Every migration applies to an empty database, and a second run changes nothing
+        run: |
+          PG="postgres://dev:password@localhost:5432/raidhub?sslmode=disable"
+          CH="clickhouse://default:@localhost:9000/default"
+          goose -dir datastores/postgres/migrations postgres "$PG" up
+          goose -dir datastores/postgres/migrations postgres "$PG" up | tee pg2.log
+          grep -q "no migrations to run" pg2.log
+          goose -dir datastores/clickhouse/migrations clickhouse "$CH" up
+          goose -dir datastores/clickhouse/migrations clickhouse "$CH" up | tee ch2.log
+          grep -q "no migrations to run" ch2.log
+      - name: The legacy adoption scripts run cleanly on a migrated database
+        run: |
+          docker exec -i pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub < datastores/postgres/baseline-legacy.sql
+          docker exec -i ch clickhouse-client --multiquery < datastores/clickhouse/baseline-legacy.sql

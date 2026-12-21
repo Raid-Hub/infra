@@ -1,0 +1,6 @@
+- name: No remote client has a pg_hba entry
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/13/main/pg_hba.conf
+    regexp: '^host\s+all\s+all\s+(?!127\.0\.0\.1|::1)\S+\s+md5\s*$'
+    state: absent
+  notify: Reload postgresql

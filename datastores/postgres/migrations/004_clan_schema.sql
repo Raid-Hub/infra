@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Clan Schema Migration
 -- Clan information and membership
 

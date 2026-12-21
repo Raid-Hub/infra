@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Core Schema Migration
 -- Core game data: players, instances, participation
 

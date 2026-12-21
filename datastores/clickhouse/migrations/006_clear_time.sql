@@ -1,3 +1,4 @@
+-- +goose Up
 -- Clear time by day table and materialized view
 
 CREATE TABLE IF NOT EXISTS clear_time_by_day

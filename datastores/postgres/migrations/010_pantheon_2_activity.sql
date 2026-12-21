@@ -1,3 +1,4 @@
+-- +goose Up
 -- Schema only: extend pantheon version leaderboard MV to activity 102.
 -- Activity/version/hash data: production steps in PR #46 description
 

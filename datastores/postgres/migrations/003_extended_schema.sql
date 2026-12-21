@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Extended Schema Migration
 -- Character-level data for instances (can be stored on separate disk)
 

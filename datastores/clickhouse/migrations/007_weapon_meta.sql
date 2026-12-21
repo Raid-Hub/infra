@@ -1,3 +1,4 @@
+-- +goose Up
 -- Weapon meta by hour table and materialized view
 
 CREATE TABLE IF NOT EXISTS weapon_meta_by_hour

@@ -1,3 +1,4 @@
+-- +goose Up
 -- Player population by hour table and materialized view
 
 CREATE TABLE IF NOT EXISTS player_population_by_hour

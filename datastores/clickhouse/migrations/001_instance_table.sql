@@ -1,3 +1,4 @@
+-- +goose Up
 -- Instance table for storing raid completions
 CREATE TABLE IF NOT EXISTS instance
 (
@@ -44,4 +45,4 @@ CREATE TABLE IF NOT EXISTS instance
 ENGINE = ReplacingMergeTree
 PRIMARY KEY (date_completed, instance_id)
 ORDER BY (date_completed, instance_id)
-SETTINGS index_granularity = 8192
+SETTINGS index_granularity = 8192;

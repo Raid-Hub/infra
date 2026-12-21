@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Flagging Database Schema
 -- Cheat detection, blacklists, and analytics
 

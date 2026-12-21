@@ -21,7 +21,7 @@ The API and Services test suites run against the shared Postgres on port 5432 an
 
 ## What it needs
 
-Docker running, bun, Go, and the `op` 1Password CLI signed in to the personal account (`op signin --account my.1password.com`). The Bungie key is read from the personal vault `RaidHub`, items "Bungie Local API Key 1" and "Bungie Local API Key 2" (each holds an API key plus its OAuth client id and secret). Set `BUNGIE_API_KEY` to override it. Without a key the API still starts, but the Bungie manifest toast and status banner show errors and `data.sh` cannot run.
+Docker running, bun, Go, and the `op` 1Password CLI signed in to the personal account (`op signin --account my.1password.com`). The Bungie key is read from the personal vault `RaidHub`, items "Bungie Local API Key 1" and "Bungie Local API Key 2" (each holds an API key plus its OAuth client id and secret). Set `BUNGIE_API_KEY` to override it. The same item's `oauth client_id` and `oauth client_secret` fields are written to `Web-App/.env.local` as `BUNGIE_CLIENT_ID` and `BUNGIE_CLIENT_SECRET` (override with the same env names), which sign-in needs. Without a key the API still starts, but the Bungie manifest toast and status banner show errors and `data.sh` cannot run.
 
 The keys belong to a Bungie developer app registered at https://www.bungie.net/en/Application; add a new key there if both are ever revoked.
 

@@ -155,6 +155,13 @@ EOF
     if [ -n "$BUNGIE_KEY" ]; then
         printf 'BUNGIE_API_KEY=%s\n' "$BUNGIE_KEY" >> "$WEB_DIR/.env.local"
     fi
+    OAUTH_ID="${BUNGIE_CLIENT_ID:-$(op read "op://RaidHub/Bungie Local API Key 1/oauth client_id" --account my.1password.com 2>/dev/null || true)}"
+    OAUTH_SECRET="${BUNGIE_CLIENT_SECRET:-$(op read "op://RaidHub/Bungie Local API Key 1/oauth client_secret" --account my.1password.com 2>/dev/null || true)}"
+    if [ -n "$OAUTH_ID" ] && [ -n "$OAUTH_SECRET" ]; then
+        printf 'BUNGIE_CLIENT_ID=%s\nBUNGIE_CLIENT_SECRET=%s\n' "$OAUTH_ID" "$OAUTH_SECRET" >> "$WEB_DIR/.env.local"
+    else
+        echo "warning: no Bungie OAuth client found; sign-in will not work"
+    fi
     echo "Wrote $WEB_DIR/.env.local"
     # The site keeps users, vanity URLs and badges in its own SQLite file; without the tables every
     # profile page fails with "no such table: main.destiny_profile".

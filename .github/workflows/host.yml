@@ -1,0 +1,74 @@
+name: host
+
+on:
+  push:
+    branches: [main]
+    paths: ["ansible/**", ".github/workflows/host.yml"]
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the playbook to the production host (otherwise check only)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: host
+  cancel-in-progress: false
+
+jobs:
+  converge:
+    runs-on: ubuntu-latest
+    environment: host
+    env:
+      RH_HOST: ssh.raidhub.io
+      TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+      TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install cloudflared
+        run: |
+          curl -fsSL -o cloudflared.deb https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64.deb
+          echo "a260a36f2ca67f64f71c8cdfda0e1c7a5c8bc32c6da0bb186f4a3e4481a11ac9  cloudflared.deb" | sha256sum -c -
+          sudo dpkg -i cloudflared.deb
+
+      - name: Install Ansible
+        run: |
+          pip install --quiet ansible-core==2.16.20
+          ansible-galaxy collection install -r ansible/requirements.yml
+
+      - name: Load SSH credentials
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.RH_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.RH_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+
+      - name: Check for drift
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.apply) }}
+        working-directory: ansible
+        run: |
+          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
+          ansible-playbook site.yml --check --diff | tee "$RUNNER_TEMP/check.log"
+          if grep -Eq 'changed=[1-9]' "$RUNNER_TEMP/check.log"; then
+            echo "::error::The host differs from the playbook. Review the diff above."
+            exit 1
+          fi
+
+      - name: Apply
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply && github.ref == 'refs/heads/main' }}
+        working-directory: ansible
+        run: |
+          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
+          ansible-playbook site.yml --diff

@@ -1,0 +1,4 @@
+- name: The default guest account does not exist
+  community.rabbitmq.rabbitmq_user:
+    user: guest
+    state: absent

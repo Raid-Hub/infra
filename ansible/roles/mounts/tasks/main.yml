@@ -1,0 +1,7 @@
+- name: /RaidHub data disk is mounted at boot
+  ansible.posix.mount:
+    src: UUID=d3fa9a7a-2d66-4eb0-ace1-48fece2e559f
+    path: /RaidHub
+    fstype: ext4
+    opts: defaults,nofail
+    state: present

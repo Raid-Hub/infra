@@ -88,19 +88,20 @@ jobs:
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | tee ch2.log
           grep -q "no migrations to run" ch2.log
           docker exec ch clickhouse-client -q "select type from system.columns where database='default' and table='instance' and name='players'" | grep -q '^Nested'
-      - name: The legacy adoption scripts adopt a database the old runner migrated, and are safe to re-run
+      - name: Adopting a database that already has the schema marks it applied and changes nothing
         run: |
           PG="postgres://dev:password@localhost:5432/raidhub?sslmode=disable"
           CH="clickhouse://default:@localhost:9000/default"
-          pgnames=$(ls datastores/postgres/migrations | sed "s/.*/('&')/" | paste -sd, -)
-          docker exec pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub -c "INSERT INTO _migrations(name) VALUES $pgnames"
-          docker exec ch clickhouse-client -q "CREATE TABLE IF NOT EXISTS default._migrations (name String, applied_at DateTime DEFAULT now()) ENGINE = ReplacingMergeTree(applied_at) ORDER BY name"
-          docker exec ch clickhouse-client -q "INSERT INTO default._migrations (name) VALUES ('001_instance_table.sql'),('002_postgres_tables.sql'),('002b_player_population.sql'),('003_postgres_tables.sql'),('004_player_population.sql'),('005_clear_time.sql'),('006_weapon_meta.sql')"
+          before=$(docker exec pg pg_dump -U dev -d raidhub -s -T goose_db_version -T goose_db_version_id_seq | grep -vE '^--|^$|restrict' | md5sum)
+          docker exec pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub -c 'DROP TABLE goose_db_version'
+          docker exec ch clickhouse-client -q 'DROP TABLE default.goose_db_version'
+          goose -dir datastores/postgres/migrations postgres "$PG" status
+          goose -dir datastores/clickhouse/migrations clickhouse "$CH" status
           for i in 1 2; do
-            docker exec -i pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub < datastores/postgres/baseline-legacy.sql
-            docker exec -i ch clickhouse-client --multiquery < datastores/clickhouse/baseline-legacy.sql
+            docker exec -i pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub < datastores/postgres/adopt-existing.sql
+            docker exec -i ch clickhouse-client --multiquery < datastores/clickhouse/adopt-existing.sql
           done
-          test "$(docker exec pg psql -U dev -d raidhub -Atc 'select count(*) from goose_db_version where is_applied')" = "13"
-          test "$(docker exec ch clickhouse-client -q 'select count() from default.goose_db_version where is_applied=1')" = "8"
-          goose -dir datastores/postgres/migrations postgres "$PG" up 2>&1 | grep -q "no migrations to run"
+          goose -dir datastores/postgres/migrations postgres "$PG" up
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | grep -q "no migrations to run"
+          after=$(docker exec pg pg_dump -U dev -d raidhub -s -T goose_db_version -T goose_db_version_id_seq | grep -vE '^--|^$|restrict' | md5sum)
+          test "$before" = "$after"

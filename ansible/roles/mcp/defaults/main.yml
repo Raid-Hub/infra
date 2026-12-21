@@ -1,0 +1,5 @@
+mcp_dir: /RaidHub/API-env/mcp
+mcp_port: 8788
+mcp_public_host: mcp.raidhub.io
+# The API answers on the same host, so the hosted MCP server reaches it directly instead of through the tunnel.
+mcp_api_url: http://127.0.0.1:8000

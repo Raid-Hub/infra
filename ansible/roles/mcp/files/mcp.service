@@ -1,0 +1,19 @@
+[Unit]
+Description=RaidHub MCP server
+After=network.target api.service
+ConditionPathExists=/RaidHub/API-env/mcp/dist/serve.js
+
+[Service]
+SyslogIdentifier=mcp
+User=root
+Group=root
+WorkingDirectory=/RaidHub/API-env/mcp
+EnvironmentFile=/RaidHub/API-env/mcp/.env
+ExecStart=/root/.bun/bin/bun /RaidHub/API-env/mcp/dist/serve.js
+Restart=always
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

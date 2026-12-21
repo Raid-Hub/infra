@@ -54,8 +54,10 @@ CREATE TABLE "api_access"."key" (
     "revoked_at" TIMESTAMPTZ(3),
     "last_used_at" TIMESTAMPTZ(3),
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT NOW(),
+    "name" TEXT,
     CONSTRAINT "key_consumer_fkey" FOREIGN KEY ("consumer_id") REFERENCES "api_access"."consumer" ("id") ON DELETE CASCADE,
-    CONSTRAINT "key_hash_len_chk" CHECK (octet_length("key_hash") = 32)
+    CONSTRAINT "key_hash_len_chk" CHECK (octet_length("key_hash") = 32),
+    CONSTRAINT "key_name_len_chk" CHECK ("name" IS NULL OR (char_length("name") >= 1 AND char_length("name") <= 60))
 );
 
 CREATE UNIQUE INDEX "idx_key_key_hash" ON "api_access"."key" ("key_hash");

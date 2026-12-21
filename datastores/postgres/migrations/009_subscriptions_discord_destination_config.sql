@@ -1,3 +1,4 @@
+-- +goose Up
 -- Split channel-specific fields out of subscriptions.destination: Discord (guild/channel/webhook
 -- ids) and http_callback (callback URL). Legacy discord_webhook rows cannot be migrated (URL
 -- only), so drop them and their rules (CASCADE).

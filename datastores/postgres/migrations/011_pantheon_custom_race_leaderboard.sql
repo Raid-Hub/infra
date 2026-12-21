@@ -1,3 +1,4 @@
+-- +goose Up
 -- Pantheon community raid race: 5-feat Insurrection Prime Revolutionary
 -- Tracks first completions within 48h of launch (2026-06-13 17:00 UTC).
 

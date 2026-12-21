@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Raw Schema Migration
 -- Raw data storage (PGCR data, can be stored on separate disk)
 

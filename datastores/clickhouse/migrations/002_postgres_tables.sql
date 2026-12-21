@@ -1,3 +1,4 @@
+-- +goose Up
 -- Create PostgreSQL engine tables for dictionary lookups
 
 CREATE TABLE IF NOT EXISTS activity_version

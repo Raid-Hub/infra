@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - API access model (consumers, keys, tiers).
 -- A consumer is an owned identity. It holds one or more keys and belongs to a tier that defines scopes and quotas.
 -- Only SHA-256 hashes of keys are stored. The API reads this schema and never returns key material.

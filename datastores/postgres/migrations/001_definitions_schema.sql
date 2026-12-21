@@ -1,3 +1,4 @@
+-- +goose Up
 -- RaidHub Services - Definitions Schema Migration
 -- Game definitions and catalog data
 
@@ -54,6 +55,7 @@ CREATE TABLE "definitions"."season" (
 CREATE INDEX "season_idx_date" ON "definitions"."season"(start_date DESC);
 
 -- Season function
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION "definitions".get_season(start_date_utc TIMESTAMPTZ)
 RETURNS INTEGER AS $$
 DECLARE
@@ -72,6 +74,7 @@ BEGIN
     RETURN season_id;
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
+-- +goose StatementEnd
 
 -- Weapon enums
 CREATE TYPE "WeaponElement" AS ENUM ('Kinetic', 'Arc', 'Solar', 'Void', 'Stasis', 'Strand');
@@ -111,6 +114,7 @@ CREATE TABLE "definitions"."weapon_definition" (
 );
 
 -- Weapon helper functions
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION get_element(defaultDamageType SMALLINT)
 RETURNS "WeaponElement" AS $$
 DECLARE
@@ -129,7 +133,9 @@ BEGIN
     RETURN element;
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
+-- +goose StatementEnd
 
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION get_ammo_type(ammoType SMALLINT)
 RETURNS "WeaponAmmoType" AS $$
 DECLARE
@@ -145,7 +151,9 @@ BEGIN
     RETURN ammo;
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
+-- +goose StatementEnd
 
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION get_slot(equipmentSlotTypeHash BIGINT)
 RETURNS "WeaponSlot" AS $$
 DECLARE
@@ -161,7 +169,9 @@ BEGIN
     RETURN slot;
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
+-- +goose StatementEnd
 
+-- +goose StatementBegin
 CREATE OR REPLACE FUNCTION get_weapon_type(itemSubType INT)
 RETURNS "WeaponType" AS $$
 DECLARE
@@ -192,6 +202,7 @@ BEGIN
     RETURN weapon_type;
 END;
 $$ LANGUAGE plpgsql IMMUTABLE;
+-- +goose StatementEnd
 
 -- Class definitions
 CREATE TABLE "definitions"."class_definition" (

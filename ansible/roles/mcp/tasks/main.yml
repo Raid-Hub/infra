@@ -1,0 +1,47 @@
+- name: MCP directory exists
+  ansible.builtin.file:
+    path: "{{ mcp_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: MCP environment holds only non-secret settings
+  ansible.builtin.copy:
+    dest: "{{ mcp_dir }}/.env"
+    owner: root
+    group: root
+    mode: "0640"
+    content: |
+      PORT={{ mcp_port }}
+      MCP_ALLOWED_HOSTS={{ mcp_public_host }}
+      RAIDHUB_API_URL={{ mcp_api_url }}
+  notify: Restart mcp
+
+- name: MCP deploy script is installed
+  ansible.builtin.copy:
+    src: deploy-mcp.sh
+    dest: /usr/local/sbin/deploy-mcp.sh
+    owner: root
+    group: root
+    mode: "0750"
+
+- name: MCP unit is installed
+  ansible.builtin.copy:
+    src: mcp.service
+    dest: /etc/systemd/system/mcp.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart mcp
+
+- name: Check whether MCP has been deployed yet
+  ansible.builtin.stat:
+    path: "{{ mcp_dir }}/dist/serve.js"
+  register: mcp_dist
+
+- name: MCP unit is enabled at boot
+  ansible.builtin.systemd:
+    name: mcp.service
+    enabled: true
+    daemon_reload: true

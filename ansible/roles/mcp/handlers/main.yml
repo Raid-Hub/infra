@@ -1,0 +1,6 @@
+- name: Restart mcp
+  ansible.builtin.systemd:
+    name: mcp.service
+    state: restarted
+    daemon_reload: true
+  when: mcp_dist.stat.exists

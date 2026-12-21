@@ -82,10 +82,10 @@ jobs:
           PG="postgres://dev:password@localhost:5432/raidhub?sslmode=disable"
           CH="clickhouse://default:@localhost:9000/default"
           goose -dir datastores/postgres/migrations postgres "$PG" up
-          goose -dir datastores/postgres/migrations postgres "$PG" up | tee pg2.log
+          goose -dir datastores/postgres/migrations postgres "$PG" up 2>&1 | tee pg2.log
           grep -q "no migrations to run" pg2.log
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up
-          goose -dir datastores/clickhouse/migrations clickhouse "$CH" up | tee ch2.log
+          goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | tee ch2.log
           grep -q "no migrations to run" ch2.log
       - name: The legacy adoption scripts run cleanly on a migrated database
         run: |

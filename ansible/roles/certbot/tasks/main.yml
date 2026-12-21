@@ -1,0 +1,17 @@
+- name: Certificate renewal timer is off, since nothing here serves HTTP and the certificate's domain no longer points at this host
+  ansible.builtin.systemd:
+    name: certbot.timer
+    enabled: false
+    state: stopped
+
+- name: Check whether certbot is in the failed state
+  ansible.builtin.command: systemctl is-failed certbot.service  # noqa: command-instead-of-module
+  register: certbot_failed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Clear the failed state left by earlier renewals
+  ansible.builtin.command: systemctl reset-failed certbot.service  # noqa: command-instead-of-module
+  when: certbot_failed.stdout == "failed"
+  changed_when: true

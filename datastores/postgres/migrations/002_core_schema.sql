@@ -23,7 +23,7 @@ CREATE TABLE "core"."player" (
         END
     ) STORED, 
     "last_seen" TIMESTAMPTZ(3) NOT NULL,
-    "first_seen" TIMESTAMPTZ(3) NOT NULL DEFAULT NOW(),
+    "first_seen" TIMESTAMPTZ(3) DEFAULT NOW(),
     "clears" INTEGER NOT NULL DEFAULT 0,
     "fresh_clears" INTEGER NOT NULL DEFAULT 0,
     "sherpas" INTEGER NOT NULL DEFAULT 0,
@@ -33,17 +33,18 @@ CREATE TABLE "core"."player" (
     "wfr_score" DOUBLE PRECISION NOT NULL DEFAULT 0,
     "cheat_level" SMALLINT NOT NULL DEFAULT 0,
     "is_private" BOOLEAN NOT NULL DEFAULT false,
-    "is_whitelisted" BOOLEAN NOT NULL DEFAULT false,
+    "is_whitelisted" BOOLEAN DEFAULT false,
     "history_last_crawled" TIMESTAMPTZ(3),
-    "updated_at" TIMESTAMPTZ(3) NOT NULL DEFAULT NOW(),
-    "_search_score" NUMERIC(14, 4) GENERATED ALWAYS AS (sqrt("clears" + 1) * power(2, GREATEST(0, EXTRACT(EPOCH FROM ("last_seen" - TIMESTAMPTZ '2017-08-27')) / 20000000)) * sqrt("wfr_score" + 1)) STORED
+    "updated_at" TIMESTAMPTZ(3) DEFAULT NOW(),
+    "_search_score" DOUBLE PRECISION GENERATED ALWAYS AS (sqrt("clears" + 1) * power(2, GREATEST(0, EXTRACT(EPOCH FROM ("last_seen" - TIMESTAMPTZ '2017-08-27')) / 20000000)) * sqrt("wfr_score" + 1)) STORED,
+    CONSTRAINT "cheat_level_range" CHECK (((cheat_level >= 0) AND (cheat_level <= 4)))
 );
 CREATE INDEX "primary_search_idx" ON "core"."player"(lower("bungie_name") text_pattern_ops, "_search_score" DESC);
 CREATE INDEX "secondary_search_idx" ON "core"."player"(lower("display_name") text_pattern_ops, "_search_score" DESC);
 
 -- Instances
 CREATE TABLE "core"."instance" (
-    "instance_id" BIGINT NOT NULL PRIMARY KEY,
+    "instance_id" BIGINT NOT NULL CONSTRAINT "activity_pkey" PRIMARY KEY,
     "hash" BIGINT NOT NULL,
     "score" INT NOT NULL DEFAULT 0,
     "flawless" BOOLEAN,
@@ -55,12 +56,13 @@ CREATE TABLE "core"."instance" (
     "duration" INTEGER NOT NULL,
     "platform_type" INTEGER NOT NULL,
     "season_id" INTEGER NOT NULL GENERATED ALWAYS AS ("definitions".get_season("date_started")) STORED,
-    "is_whitelisted" BOOLEAN NOT NULL DEFAULT false,
-    "skull_hashes" BIGINT[],
-    CONSTRAINT "activity_version_fk" FOREIGN KEY ("hash") REFERENCES "definitions"."activity_version"("hash")
+    "is_whitelisted" BOOLEAN DEFAULT false,
+    "skull_hashes" BIGINT[] NOT NULL DEFAULT ARRAY[]::BIGINT[],
+    CONSTRAINT "activity_hash_fk" FOREIGN KEY ("hash") REFERENCES "definitions"."activity_version"("hash")
 );
 
 CREATE INDEX "hash_date_completed_index_partial" ON "core"."instance"("hash", "date_completed") WHERE "completed";
+CREATE INDEX tag_index ON core.instance USING btree (completed, player_count, fresh, flawless);
 CREATE INDEX "tag_index_partial" ON "core"."instance"("hash", "player_count", "fresh", "flawless") WHERE "completed" AND ("player_count" <= 3 OR "flawless");
 CREATE INDEX "speedrun_index_partial" ON "core"."instance"("hash", "duration") WHERE "completed" AND "fresh";
 CREATE INDEX "score_idx_partial" ON "core"."instance"("hash", "score" DESC) WHERE "completed" AND "fresh" AND "score" > 0;
@@ -71,15 +73,31 @@ CREATE TABLE "core"."instance_player" (
     "membership_id" BIGINT NOT NULL,
     "completed" BOOLEAN NOT NULL,
     "time_played_seconds" INTEGER NOT NULL DEFAULT 0,
-    "sherpas" INTEGER NOT NULL DEFAULT 0,
-    "is_first_clear" BOOLEAN NOT NULL DEFAULT false,
-    CONSTRAINT "instance_player_instance_id_membership_id_pkey" PRIMARY KEY ("instance_id","membership_id"),
-    CONSTRAINT "instance_player_instance_id_fkey" FOREIGN KEY ("instance_id") REFERENCES "core"."instance"("instance_id") ON DELETE RESTRICT ON UPDATE NO ACTION,
-    CONSTRAINT "instance_player_membership_id_fkey" FOREIGN KEY ("membership_id") REFERENCES "core"."player"("membership_id") ON DELETE RESTRICT ON UPDATE NO ACTION
+    "sherpas" INTEGER DEFAULT 0,
+    "is_first_clear" BOOLEAN DEFAULT false,
+    CONSTRAINT "player_activity_instance_id_membership_id_pkey" PRIMARY KEY ("instance_id","membership_id"),
+    CONSTRAINT "player_activity_instance_id_fkey" FOREIGN KEY ("instance_id") REFERENCES "core"."instance"("instance_id") ON DELETE RESTRICT ON UPDATE NO ACTION,
+    CONSTRAINT "player_activity_membership_id_fkey" FOREIGN KEY ("membership_id") REFERENCES "core"."player"("membership_id") ON DELETE RESTRICT ON UPDATE NO ACTION
 );
-CREATE INDEX "idx_instance_id" ON "core"."instance_player"("instance_id");
 CREATE INDEX "idx_membership_id" ON "core"."instance_player"("membership_id");
-CREATE INDEX "idx_instance_player_is_first_clear" ON "core"."instance_player"("is_first_clear") INCLUDE (instance_id) WHERE is_first_clear;
+
+-- Keeps player clears in step when an instance_player row is deleted
+-- +goose StatementBegin
+CREATE FUNCTION public.decrement_clears_trigger() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    -- Check if player_activity.completed is true
+    IF OLD.completed = true THEN
+        -- Decrement the clears column in the player table 
+        UPDATE player SET clears = clears - 1
+        WHERE membership_id = OLD.membership_id;
+    END IF;
+    RETURN OLD;
+END;
+$$;
+-- +goose StatementEnd
+CREATE TRIGGER player_activity_delete_trigger BEFORE DELETE ON core.instance_player FOR EACH ROW EXECUTE FUNCTION public.decrement_clears_trigger();
 
 -- Player stats
 CREATE TABLE "core"."player_stats" (

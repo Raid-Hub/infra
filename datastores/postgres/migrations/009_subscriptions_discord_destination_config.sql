@@ -8,8 +8,8 @@ WHERE "channel_type" = 'discord_webhook';
 
 CREATE TABLE "subscriptions"."discord_destination_config" (
     "destination_id" BIGINT PRIMARY KEY,
-    "guild_id" TEXT,
-    "channel_id" TEXT,
+    "guild_id" TEXT NOT NULL,
+    "channel_id" TEXT NOT NULL,
     "webhook_id" TEXT NOT NULL,
     "webhook_token" TEXT NOT NULL,
     "created_at" TIMESTAMPTZ(3) NOT NULL DEFAULT NOW(),

@@ -7,7 +7,7 @@
 -- =============================================================================
 
 -- Blacklist report source enum
-CREATE TYPE "flagging"."BlacklistReportSource" AS ENUM (
+CREATE TYPE "public"."BlacklistReportSource" AS ENUM (
     'Manual',
     'WebReport',
     'CheatCheck',
@@ -19,7 +19,7 @@ CREATE TABLE "flagging"."flag_instance" (
     "instance_id" BIGINT NOT NULL,
     "cheat_check_version" TEXT NOT NULL,
     "cheat_check_bitmask" BIGINT NOT NULL,
-    "flagged_at" TIMESTAMPTZ DEFAULT NOW(),
+    "flagged_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "cheat_probability" NUMERIC CHECK ("cheat_probability" >= 0 AND "cheat_probability" <= 1),
 
     CONSTRAINT "flag_instance_pkey" PRIMARY KEY ("instance_id", "cheat_check_version"),
@@ -33,7 +33,7 @@ CREATE TABLE "flagging"."flag_instance_player" (
     "membership_id" BIGINT NOT NULL,
     "cheat_check_version" TEXT NOT NULL,
     "cheat_check_bitmask" BIGINT NOT NULL,
-    "flagged_at" TIMESTAMPTZ DEFAULT NOW(),
+    "flagged_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "cheat_probability" NUMERIC CHECK ("cheat_probability" >= 0 AND "cheat_probability" <= 1),
 
     CONSTRAINT "flag_instance_player_pkey" PRIMARY KEY ("instance_id", "membership_id", "cheat_check_version"),
@@ -45,7 +45,7 @@ CREATE INDEX "flag_instance_player_flagged_at" ON "flagging"."flag_instance_play
 -- Blacklist instances
 CREATE TABLE "flagging"."blacklist_instance" (
     "instance_id" BIGINT NOT NULL PRIMARY KEY,
-    "report_source" "flagging"."BlacklistReportSource" NOT NULL,
+    "report_source" "public"."BlacklistReportSource" NOT NULL,
     "report_id" BIGINT,
     "cheat_check_version" TEXT,
     "reason" TEXT NOT NULL,
@@ -60,7 +60,7 @@ CREATE TABLE "flagging"."blacklist_instance_player" (
     "reason" TEXT NOT NULL,
 
     CONSTRAINT "blacklist_instance_player_pkey" PRIMARY KEY ("instance_id", "membership_id"),
-    CONSTRAINT "blacklist_fkey" FOREIGN KEY ("instance_id") REFERENCES "flagging"."blacklist_instance"("instance_id") ON DELETE CASCADE ON UPDATE NO ACTION,
+    CONSTRAINT "blacklist_instance_player_fkey" FOREIGN KEY ("instance_id", "membership_id") REFERENCES "core"."instance_player"("instance_id", "membership_id") ON DELETE RESTRICT ON UPDATE NO ACTION,
     CONSTRAINT "blacklist_instance_player_instance_id_membership_id_fkey" FOREIGN KEY ("instance_id", "membership_id") REFERENCES "core"."instance_player"("instance_id", "membership_id") ON DELETE RESTRICT ON UPDATE NO ACTION
 );
 CREATE INDEX "blacklist_instance_player_membership_id" ON "flagging"."blacklist_instance_player"("membership_id");

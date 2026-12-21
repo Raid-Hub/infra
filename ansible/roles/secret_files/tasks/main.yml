@@ -1,0 +1,16 @@
+- name: Find the environment files that exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: "{{ secret_files_paths }}"
+  register: secret_files_stat
+
+- name: Environment files are readable by root only
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    owner: root
+    group: root
+    mode: "0600"
+  loop: "{{ secret_files_stat.results }}"
+  when: item.stat.exists
+  loop_control:
+    label: "{{ item.item }}"

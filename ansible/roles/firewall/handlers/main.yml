@@ -1,0 +1,5 @@
+- name: Reapply firewall
+  ansible.builtin.systemd:
+    name: rh-firewall.service
+    state: restarted
+    daemon_reload: true

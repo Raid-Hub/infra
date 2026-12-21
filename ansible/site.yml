@@ -7,3 +7,4 @@
     - rabbitmq
     - firewall
     - postgres
+    - ssh_access

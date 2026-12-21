@@ -1,0 +1,8 @@
+- name: RaidHub production host
+  hosts: prod
+  become: false
+  roles:
+    - mounts
+    - secret_files
+    - rabbitmq
+    - firewall

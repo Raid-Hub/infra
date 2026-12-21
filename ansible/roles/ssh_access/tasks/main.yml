@@ -1,0 +1,5 @@
+- name: The CI deploy key can log in as root
+  ansible.posix.authorized_key:
+    user: root
+    key: "{{ ssh_access_ci_public_key }}"
+    comment: raidhub-prod deploy (ed25519, CI)

@@ -118,7 +118,7 @@ if [ -f "$PID_FILE" ]; then
     rm -f "$PID_FILE"
     sleep 1
 fi
-if lsof -ti ":$API_PORT" >/dev/null 2>&1; then
+if lsof -ti ":$API_PORT" -sTCP:LISTEN >/dev/null 2>&1; then
     echo "Port $API_PORT is in use by something this script did not start; set RAIDHUB_LOCAL_API_PORT"
     exit 1
 fi

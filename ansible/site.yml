@@ -8,3 +8,5 @@
     - firewall
     - postgres
     - ssh_access
+    - certbot
+    - clickhouse

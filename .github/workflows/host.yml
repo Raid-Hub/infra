@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       apply:
-        description: Apply the playbook to the production host (otherwise check only)
+        description: Apply the playbook now (pushes to main always apply; the nightly run only checks)
         type: boolean
         default: false
 
@@ -55,8 +55,14 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
 
-      - name: Check for drift
-        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.apply) }}
+      - name: Apply
+        if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply)) }}
+        working-directory: ansible
+        run: |
+          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
+          ansible-playbook site.yml --diff
+
+      - name: Confirm the host matches the playbook
         working-directory: ansible
         run: |
           export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
@@ -65,10 +71,3 @@ jobs:
             echo "::error::The host differs from the playbook. Review the diff above."
             exit 1
           fi
-
-      - name: Apply
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.apply && github.ref == 'refs/heads/main' }}
-        working-directory: ansible
-        run: |
-          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
-          ansible-playbook site.yml --diff

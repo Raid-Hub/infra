@@ -12,6 +12,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "hetzner" {
       { hostname = "clickhouse.raidhub.io", service = "http://localhost:8123", origin_request = { access = { required = false, team_name = "raidhub", aud_tag = [] } } },
       { hostname = "prometheus.raidhub.io", service = "http://localhost:9090", origin_request = {} },
       { hostname = "discord-integration.raidhub.io", path = "^/interactions", service = "http://localhost:8787", origin_request = {} },
+      { hostname = "mcp.raidhub.io", service = "http://localhost:8788", origin_request = {} },
       { service = "http://localhost:80" },
     ]
   }

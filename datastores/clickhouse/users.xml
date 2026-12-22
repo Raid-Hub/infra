@@ -4,6 +4,7 @@
     <profiles>
         <default>
             <flatten_nested>0</flatten_nested>
+            <allow_experimental_refreshable_materialized_view>1</allow_experimental_refreshable_materialized_view>
         </default>
     </profiles>
     <users>

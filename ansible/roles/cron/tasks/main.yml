@@ -1,0 +1,7 @@
+- name: Root crontab runs the jobs in cron/jobs.crontab
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../cron/jobs.crontab"
+    dest: /var/spool/cron/crontabs/root
+    owner: root
+    group: crontab
+    mode: "0600"

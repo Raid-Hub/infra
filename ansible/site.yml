@@ -10,3 +10,4 @@
     - ssh_access
     - certbot
     - clickhouse
+    - cron

@@ -1,0 +1,58 @@
+global:
+  scrape_interval: 5s # Set the scrape interval to every 15 seconds. Default is every 1 minute.
+
+scrape_configs:
+  - job_name: "atlas"
+    static_configs:
+      - targets:
+        - "localhost:8080"
+
+  - job_name: "zeus"
+    static_configs:
+      - targets:
+        - "localhost:8081"
+
+  - job_name: "api"
+    scrape_interval: 10s
+    static_configs:
+      - targets:
+        - "localhost:8082"
+
+  - job_name: "hermes"
+    static_configs:
+      - targets:
+        - "localhost:8083"
+
+  - job_name: "rabbit"
+    scrape_interval: 10s
+    metrics_path: /metrics/per-object
+    static_configs:
+      - targets:
+        - "localhost:15692"
+
+  - job_name: "promtail"
+    scrape_interval: 30s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+        - "localhost:9080"
+
+  - job_name: "discord-bot"
+    scrape_interval: 15s
+    metrics_path: /metrics
+    static_configs:
+      - targets:
+        - "localhost:8787"
+
+
+remote_write:
+  - url: https://prometheus-prod-13-prod-us-east-0.grafana.net/api/prom/push
+    basic_auth:
+      username: "1500173"
+      password_file: /etc/prometheus/grafana-cloud.password
+    
+    write_relabel_configs:
+      - source_labels: [__name__]
+        regex: ^(erlang_.*|rabbitmq_channel_.*|rabbitmq_connection_.*|go_.*|request_.*|response_.*|process_.*|promtail_.*|prometheus_.*|rabbitmq_erlang_.*|rabbitmq_io_.*|jaeger_.*|loki_.*)$
+        action: drop
+

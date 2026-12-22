@@ -101,6 +101,8 @@ jobs:
             docker exec -i pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub < datastores/postgres/adopt-existing.sql
             docker exec -i ch clickhouse-client --multiquery < datastores/clickhouse/adopt-existing.sql
           done
+          goose -dir datastores/postgres/migrations postgres "$PG" up 2>&1 | tee pg-adopt.log
+          ! grep -qE "OK +0(0[1-9]|1[0-2])_" pg-adopt.log
           goose -dir datastores/postgres/migrations postgres "$PG" up 2>&1 | grep -q "no migrations to run"
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | tee ch-adopt.log
           ! grep -qE "OK +00[1-7]_" ch-adopt.log

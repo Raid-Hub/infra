@@ -2,8 +2,8 @@
 # Starts the real RaidHub API and its local dependencies and mints a local API key.
 # Writes <web-app>/.env.local when a Web-App checkout is found.
 #
-# Needs: Docker running, bun, op (1Password CLI, optional), and sibling checkouts of API and Services
-# next to this repo. See local-environments/README.md.
+# Needs: Docker running, goose, bun, op (1Password CLI, optional), and sibling checkouts of API and
+# Services next to this repo (Services supplies the seed tool). See local-environments/README.md.
 #
 # The API runs from origin/main in its own worktree (../API-local) so it does not depend on whatever
 # branch another session has checked out in ../API.
@@ -35,16 +35,18 @@ docker info >/dev/null 2>&1 || { echo "Docker is not running (open -a Docker)"; 
 
 "$INFRA_DIR/dev-stack/up.sh"
 
+LOCAL_PG=(docker compose -f "$INFRA_DIR/dev-stack/compose.yml" -p "$LOCAL_PG_PROJECT")
+POSTGRES_PORT="$LOCAL_PG_PORT" "${LOCAL_PG[@]}" up -d postgres
+for _ in $(seq 1 30); do
+    "${LOCAL_PG[@]}" exec -T postgres pg_isready -U dev -d raidhub >/dev/null 2>&1 && break
+    sleep 2
+done
+goose -dir "$INFRA_DIR/datastores/postgres/migrations" postgres \
+    "postgres://dev:password@localhost:$LOCAL_PG_PORT/raidhub?sslmode=disable" up
 (
     cd "$SERVICES_DIR"
-    export POSTGRES_PORT="$LOCAL_PG_PORT"
-    docker compose -p "$LOCAL_PG_PROJECT" --env-file .env up -d postgres
-    for _ in $(seq 1 30); do
-        docker compose -p "$LOCAL_PG_PROJECT" --env-file .env exec -T postgres pg_isready -U dev -d raidhub >/dev/null 2>&1 && break
-        sleep 2
-    done
-    make migrate-postgres
-    make seed
+    make env
+    POSTGRES_PORT="$LOCAL_PG_PORT" SEEDS_DIR="$INFRA_DIR/datastores/postgres/seeds" make seed
 )
 
 git -C "$API_REPO" fetch origin main -q
@@ -56,7 +58,7 @@ fi
 cd "$API_DIR"
 bun install --frozen-lockfile >/dev/null
 
-compose_env() { (cd "$SERVICES_DIR" && docker compose --env-file .env exec -T "$1" printenv "$2"); }
+compose_env() { docker compose -f "$INFRA_DIR/dev-stack/compose.yml" exec -T "$1" printenv "$2"; }
 
 [ -f .env ] || cp example.env .env
 [ -z "$(tail -c1 .env)" ] || echo >> .env
@@ -70,7 +72,7 @@ set_env() {
 # The API's /status reads a queue named pgcr_blocked that current Services no longer declares (Raid-Hub/API#188).
 curl -s -u "$(compose_env rabbitmq RABBITMQ_DEFAULT_USER):$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)" -X PUT -H 'content-type: application/json' \
     -d '{"durable":true}' -o /dev/null "http://localhost:15672/api/queues/%2F/pgcr_blocked" || true
-PG_PASSWORD="$( (cd "$SERVICES_DIR" && POSTGRES_PORT="$LOCAL_PG_PORT" docker compose -p "$LOCAL_PG_PROJECT" --env-file .env exec -T postgres printenv POSTGRES_PASSWORD) )"
+PG_PASSWORD="$("${LOCAL_PG[@]}" exec -T postgres printenv POSTGRES_PASSWORD)"
 RABBIT_USER="$(compose_env rabbitmq RABBITMQ_DEFAULT_USER)"
 RABBIT_PASSWORD="$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)"
 set_env PORT "$API_PORT"

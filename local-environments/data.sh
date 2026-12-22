@@ -18,6 +18,7 @@ SERVICES_DIR="${RAIDHUB_SERVICES_DIR:-$ROOT_DIR/Services}"
 COUNT="${RAIDHUB_LOCAL_INSTANCES:-3}"
 LOCAL_PG_PROJECT="raidhub-local"
 LOCAL_PG_PORT=5433
+LOCAL_PG=(docker compose -f "$INFRA_DIR/dev-stack/compose.yml" -p "$LOCAL_PG_PROJECT")
 BUNGIE="https://www.bungie.net/Platform"
 OP_ITEM="op://RaidHub/Bungie Local API Key 1"
 
@@ -75,11 +76,11 @@ for instance in $INSTANCES; do
 done
 
 # Leaderboards are materialized views built before any data existed; refresh them (caches first).
-for view in $(docker compose -p "$LOCAL_PG_PROJECT" --env-file .env exec -T postgres psql -U dev -d raidhub -tAc \
+for view in $("${LOCAL_PG[@]}" exec -T postgres psql -U dev -d raidhub -tAc \
     "select schemaname || '.' || matviewname from pg_matviews order by (schemaname <> 'cache'), 1"); do
-    docker compose -p "$LOCAL_PG_PROJECT" --env-file .env exec -T postgres psql -U dev -d raidhub -qc "REFRESH MATERIALIZED VIEW $view" >/dev/null
+    "${LOCAL_PG[@]}" exec -T postgres psql -U dev -d raidhub -qc "REFRESH MATERIALIZED VIEW $view" >/dev/null
 done
 
-LOADED="$(docker compose -p "$LOCAL_PG_PROJECT" --env-file .env exec -T postgres psql -U dev -d raidhub -tAc 'select count(*) from core.instance')"
+LOADED="$("${LOCAL_PG[@]}" exec -T postgres psql -U dev -d raidhub -tAc 'select count(*) from core.instance')"
 echo "Loaded instances in local Postgres: $LOADED (requested $COUNT for $NAME, membership $ID)"
 [ "$LOADED" -ge 1 ] || { echo "No instances loaded; see ${TMPDIR:-/tmp}/raidhub-pgcr-*.log"; exit 1; }

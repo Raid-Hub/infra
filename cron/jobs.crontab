@@ -38,6 +38,10 @@ STDERR=/var/log/raidhub/cron.err
 # id: refresh-view-team-activity-version-leaderboard
 0 19 * * * refresh-view team_activity_version_leaderboard
 
+# Individual Pantheon Version Leaderboard - Daily at 11:05 AM UTC
+# id: refresh-view-individual-pantheon-version-leaderboard
+5 11 * * * refresh-view individual_pantheon_version_leaderboard
+
 # TODO: remove this entry after the race ends
 
 # ============================================================================

@@ -1,0 +1,44 @@
+- name: Goose is installed at the pinned release
+  ansible.builtin.get_url:
+    url: "{{ migrations_goose_url }}"
+    dest: /usr/local/bin/goose
+    checksum: "sha256:{{ migrations_goose_sha256 }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: ClickHouse migrations are copied from the repo
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../datastores/clickhouse/migrations/"
+    dest: "{{ migrations_dir }}/clickhouse/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
+- name: Goose and the ClickHouse migrations are on the host
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: ["/usr/local/bin/goose", "{{ migrations_dir }}/clickhouse"]
+  register: migrations_present
+  check_mode: false
+
+- name: ClickHouse migration status
+  ansible.builtin.command:
+    argv: [/usr/local/bin/goose, -dir, "{{ migrations_dir }}/clickhouse", clickhouse, "{{ migrations_clickhouse_dsn }}", status]
+  register: migrations_clickhouse_status
+  changed_when: false
+  check_mode: false
+  when: migrations_present.results | map(attribute='stat.exists') | min
+
+- name: No ClickHouse migration is pending when only checking
+  ansible.builtin.fail:
+    msg: "ClickHouse migrations are pending or goose is not installed yet. The next merge to main applies them."
+  when: ansible_check_mode and (migrations_clickhouse_status.skipped | default(false) or (migrations_clickhouse_status.stdout ~ migrations_clickhouse_status.stderr) is search('Pending'))
+
+- name: Pending ClickHouse migrations are applied
+  ansible.builtin.command:
+    argv: [/usr/local/bin/goose, -dir, "{{ migrations_dir }}/clickhouse", clickhouse, "{{ migrations_clickhouse_dsn }}", up]
+  register: migrations_clickhouse_up
+  changed_when: "'no migrations to run' not in (migrations_clickhouse_up.stdout ~ migrations_clickhouse_up.stderr)"
+  when: (migrations_clickhouse_status.stdout ~ migrations_clickhouse_status.stderr) is search('Pending')

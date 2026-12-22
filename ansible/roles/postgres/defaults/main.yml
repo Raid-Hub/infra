@@ -1,0 +1,4 @@
+postgres_login_disabled_roles:
+  - newo
+  - sam
+  - theos

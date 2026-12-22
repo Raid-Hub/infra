@@ -1,0 +1,5 @@
+secret_files_paths:
+  - /RaidHub/Services/.env
+  - /RaidHub/API-env/api/.env
+  - /RaidHub/API-env/api2/.env
+  - /RaidHub/raidhub-discord/.env

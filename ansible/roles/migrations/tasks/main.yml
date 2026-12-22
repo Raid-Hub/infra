@@ -34,7 +34,11 @@
 - name: No ClickHouse migration is pending when only checking
   ansible.builtin.fail:
     msg: "ClickHouse migrations are pending or goose is not installed yet. The next merge to main applies them."
-  when: ansible_check_mode and (migrations_clickhouse_status.skipped | default(false) or (migrations_clickhouse_status.stdout ~ migrations_clickhouse_status.stderr) is search('Pending'))
+  when:
+    - ansible_check_mode
+    - >-
+      migrations_clickhouse_status.skipped | default(false)
+      or (migrations_clickhouse_status.stdout ~ migrations_clickhouse_status.stderr) is search('Pending')
 
 - name: Pending ClickHouse migrations are applied
   ansible.builtin.command:

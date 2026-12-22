@@ -13,4 +13,6 @@ A database that already has the schema (production) is adopted once: run `goose 
 
 The ClickHouse profile in `clickhouse/users.xml` sets `flatten_nested=0` so `Nested` columns stay `Nested`, as in production.
 
-Migration 008 creates a refreshable materialized view, which ClickHouse 24.7 treats as experimental. The profile in `clickhouse/users.xml` enables it for development and CI. On production the profile does not, so apply 008 with the setting in the connection string: `goose -dir datastores/clickhouse/migrations clickhouse "clickhouse://default:@localhost:9000/default?allow_experimental_refreshable_materialized_view=1" up`. The view keeps refreshing without the setting once it exists.
+Migration 008 creates a refreshable materialized view, which ClickHouse 24.7 treats as experimental. The profile in `clickhouse/users.xml` enables it for development and CI. Production does not enable it in its profile, so the `migrations` Ansible role passes it in the connection string. The view keeps refreshing without the setting once it exists.
+
+On production, ClickHouse migrations are applied by the `host` workflow: a merge to main that touches `datastores/clickhouse/migrations` runs the `migrations` role, which installs the pinned goose, copies the migrations to the host and runs `goose up`. The nightly check fails if any migration is pending. Postgres migrations are still applied by hand.

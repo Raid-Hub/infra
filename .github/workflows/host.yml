@@ -3,7 +3,7 @@ name: host
 on:
   push:
     branches: [main]
-    paths: ["ansible/**", ".github/workflows/host.yml"]
+    paths: ["ansible/**", "datastores/clickhouse/migrations/**", ".github/workflows/host.yml"]
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:

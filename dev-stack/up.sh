@@ -23,7 +23,7 @@ for _ in $(seq 1 30); do
     sleep 2
 done
 for _ in $(seq 1 30); do
-    curl -fsS http://localhost:8123/ping 2>/dev/null | grep -q Ok && break
+    curl -fsS "http://localhost:${CLICKHOUSE_HTTP_PORT:-8123}/ping" 2>/dev/null | grep -q Ok && break
     sleep 2
 done
 

@@ -17,11 +17,11 @@ The API runs on port 8100 (not the shared default 8000), under a small superviso
 
 ## Why the database is separate
 
-The API and Services test suites run against the shared Postgres on port 5432 and delete rows from it. A run of those tests wipes any real data loaded there, which silently emptied the local environment in the middle of a visual comparison. `backend.sh` therefore starts a second Postgres as its own compose project (`raidhub-local`, container `raidhub-local-postgres-1`) on port 5433, migrates and seeds it, and points the API and the data tools at it. Truncating the shared database leaves it untouched. Connect with `docker exec raidhub-local-postgres-1 psql -U dev -d raidhub`.
+The API and Services test suites run against the shared Postgres on port 5432 and delete rows from it. A run of those tests wipes any real data loaded there, which silently emptied the local environment in the middle of a visual comparison. `backend.sh` therefore starts a second Postgres from `dev-stack/compose.yml` as its own compose project (`raidhub-local`, container `raidhub-local-postgres-1`) on port 5433, migrates it with goose, seeds it with the Services seed tool, and points the API and the data tools at it. Truncating the shared database leaves it untouched. Connect with `docker exec raidhub-local-postgres-1 psql -U dev -d raidhub`.
 
 ## What it needs
 
-Docker running, bun, Go, and the `op` 1Password CLI signed in to the personal account (`op signin --account my.1password.com`). The Bungie key is read from the personal vault `RaidHub`, items "Bungie Local API Key 1" and "Bungie Local API Key 2" (each holds an API key plus its OAuth client id and secret). Set `BUNGIE_API_KEY` to override it. The same item's `oauth client_id` and `oauth client_secret` fields are written to `Web-App/.env.local` as `BUNGIE_CLIENT_ID` and `BUNGIE_CLIENT_SECRET` (override with the same env names), which sign-in needs. Without a key the API still starts, but the Bungie manifest toast and status banner show errors and `data.sh` cannot run.
+Docker running, goose, bun, Go, and the `op` 1Password CLI signed in to the personal account (`op signin --account my.1password.com`). The Bungie key is read from the personal vault `RaidHub`, items "Bungie Local API Key 1" and "Bungie Local API Key 2" (each holds an API key plus its OAuth client id and secret). Set `BUNGIE_API_KEY` to override it. The same item's `oauth client_id` and `oauth client_secret` fields are written to `Web-App/.env.local` as `BUNGIE_CLIENT_ID` and `BUNGIE_CLIENT_SECRET` (override with the same env names), which sign-in needs. Without a key the API still starts, but the Bungie manifest toast and status banner show errors and `data.sh` cannot run.
 
 The keys belong to a Bungie developer app registered at https://www.bungie.net/en/Application; add a new key there if both are ever revoked.
 
@@ -33,7 +33,7 @@ The keys belong to a Bungie developer app registered at https://www.bungie.net/e
 
 Raid image lists are empty because the local S3 bucket is empty, so splash images are missing in screenshots.
 
-An older, unrelated container named `services-rabbit-1` can hold port 5672 and stop RaidHub's own RabbitMQ from publishing its ports. Stop it, then recreate ours with `docker compose --env-file .env up -d --force-recreate rabbitmq` from the Services checkout.
+An older, unrelated container named `services-rabbit-1` can hold port 5672 and stop RaidHub's own RabbitMQ from publishing its ports. Stop it, then recreate ours with `docker compose -f dev-stack/compose.yml up -d --force-recreate rabbitmq` from this repo.
 
 ## Comparing two builds of the site
 

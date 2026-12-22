@@ -58,10 +58,6 @@ scrape_configs:
           logger:
           event:
 
-      - logfmt:
-          mapping:
-            kv: .
-
   - job_name: cron_logs
     static_configs:
       - targets: [localhost]

@@ -11,3 +11,4 @@
     - certbot
     - clickhouse
     - cron
+    - observability

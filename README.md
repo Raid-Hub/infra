@@ -1,6 +1,11 @@
 # infra
 
-Private infrastructure for RaidHub.
+Private infrastructure for RaidHub, defined as code. Work is tracked as issues on the org board; this repo holds how things are built.
+
+- `terraform/cloudflare`: DNS records and tunnel routes for raidhub.io. CI only formats and validates it; nothing applies it automatically.
+- `ansible`: host configuration, applied by the `host` workflow on pushes to main.
+
+Secrets are never stored here. They live in 1Password and are injected at run time.
 
 ## Prometheus and Promtail on the host
 

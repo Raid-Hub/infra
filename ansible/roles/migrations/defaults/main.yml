@@ -1,0 +1,4 @@
+migrations_goose_url: https://github.com/pressly/goose/releases/download/v3.30.2/goose_linux_x86_64
+migrations_goose_sha256: 82d5818c1f33a28396822ce6bbaa18d05ee1c4591ed4b2257a2395743f2d12b5
+migrations_dir: /opt/raidhub/migrations
+migrations_clickhouse_dsn: clickhouse://default:@127.0.0.1:9000/default?allow_experimental_refreshable_materialized_view=1

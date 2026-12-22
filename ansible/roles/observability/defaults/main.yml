@@ -1,0 +1,5 @@
+observability_password_files:
+  - path: /etc/prometheus/grafana-cloud.password
+    group: prometheus
+  - path: /etc/promtail/grafana-cloud.password
+    group: promtail

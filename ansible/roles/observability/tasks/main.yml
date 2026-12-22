@@ -1,0 +1,54 @@
+- name: Check the Grafana Cloud password files exist
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+  loop: "{{ observability_password_files }}"
+  register: observability_password_stat
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Fail with a pointer if a password file is missing
+  ansible.builtin.fail:
+    msg: "{{ item.item.path }} is missing. Create it on the host from the Grafana Cloud credentials in 1Password; it is never stored in this repo."
+  loop: "{{ observability_password_stat.results }}"
+  when: not item.stat.exists
+  loop_control:
+    label: "{{ item.item.path }}"
+
+- name: Password files are readable only by root and the service
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    owner: root
+    group: "{{ item.group }}"
+    mode: "0640"
+  loop: "{{ observability_password_files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Prometheus config
+  ansible.builtin.copy:
+    src: prometheus.yml
+    dest: /etc/prometheus/prometheus.yml
+    owner: root
+    group: root
+    mode: "0644"
+    validate: promtool check config %s
+  notify: Restart prometheus
+
+- name: Promtail config
+  ansible.builtin.copy:
+    src: promtail.yml
+    dest: /etc/promtail/promtail-config.yaml
+    owner: root
+    group: root
+    mode: "0644"
+    validate: promtail -config.file=%s -check-syntax
+  notify: Restart promtail
+
+- name: Hand-made links and dead unit links are gone
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /RaidHub/prometheus.yml
+    - /RaidHub/promtail-config.yaml
+    - /etc/systemd/system/multi-user.target.wants/grafanad.service

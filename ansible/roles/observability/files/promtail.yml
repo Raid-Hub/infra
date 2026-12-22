@@ -1,0 +1,93 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /var/lib/promtail/positions.yaml
+
+clients:
+  - url: https://logs-prod-006.grafana.net/loki/api/v1/push
+    basic_auth:
+      username: 851094
+      password_file: /etc/promtail/grafana-cloud.password
+
+scrape_configs:
+  - job_name: journal
+    journal:
+      max_age: 12h
+      path: /var/log/journal
+      labels:
+        job: systemd-journal
+
+    relabel_configs:
+      # 1. Keep only the four services
+      - source_labels: ["__journal_syslog_identifier"]
+        regex: "atlas|hermes|zeus|api|discord-bot"
+        action: keep
+  
+
+      # 2. Set app label from unit name
+      - source_labels: ["__journal__systemd_unit"]
+        regex: '(.*)\.service'
+        target_label: "app"
+        replacement: '$1'
+        action: replace
+
+      # 3. Set hostname label
+      - source_labels: ["__journal__hostname"]
+        target_label: "hostname"
+        action: replace
+
+    pipeline_stages:
+      - regex:
+          expression: '^(?:(?P<ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z)\s+)?\[(?P<level>\w+)\]\[(?P<logger>[^\]]+)\] -- (?P<event>\S+)(?: >>\s*(?P<kv>.*))?$'
+          action: keep
+
+      - timestamp:
+          source: ts
+          format: RFC3339Nano
+          action_on_failure: skip
+
+      - template:
+          source: level
+          template: '{{ ToLower .level }}'
+          output: level
+
+      - labels:
+          level:
+          logger:
+          event:
+
+      - logfmt:
+          mapping:
+            kv: .
+
+  - job_name: cron_logs
+    static_configs:
+      - targets: [localhost]
+        labels:
+          job: cron
+          __path__: /var/log/raidhub/cron.{log,err}
+
+    pipeline_stages:
+      - regex:
+          expression: '^(?P<ts>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d+Z)\s+\[(?P<level>\w+)\]\[(?P<logger>[^\]]+)\] -- (?P<event>\S+)(?: >>\s*(?P<kv>.*))?$'
+
+      - timestamp:
+          source: ts
+          format: RFC3339Nano
+          action_on_failure: skip
+
+      - template:
+          source: level
+          template: '{{ ToLower .level }}'
+          output: level
+
+      - labels:
+          level:
+          logger:
+          event:
+
+      - logfmt:
+          mapping:
+            kv: .

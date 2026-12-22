@@ -1,0 +1,7 @@
+all:
+  children:
+    prod:
+      hosts:
+        raidhub-prod:
+          ansible_host: "{{ lookup('env', 'RH_HOST') }}"
+          ansible_user: root

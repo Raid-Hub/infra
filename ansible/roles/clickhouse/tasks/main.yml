@@ -1,0 +1,17 @@
+- name: Nested columns stay Nested in new tables, as in the existing ones
+  ansible.builtin.copy:
+    src: flatten_nested.xml
+    dest: /etc/clickhouse-server/users.d/flatten_nested.xml
+    owner: root
+    group: clickhouse
+    mode: "0640"
+
+- name: The server now reports flatten_nested as 0
+  ansible.builtin.command: clickhouse-client -q "select value from system.settings where name = 'flatten_nested'"
+  register: clickhouse_flatten_nested
+  until: clickhouse_flatten_nested.stdout == "0"
+  retries: 10
+  delay: 3
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode

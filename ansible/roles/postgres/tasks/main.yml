@@ -1,0 +1,32 @@
+- name: No remote client has a pg_hba entry
+  ansible.builtin.lineinfile:
+    path: /etc/postgresql/13/main/pg_hba.conf
+    regexp: '^host\s+all\s+all\s+(?!127\.0\.0\.1|::1)\S+\s+md5\s*$'
+    state: absent
+  notify: Reload postgresql
+
+- name: Check which former contributors' roles can still log in
+  ansible.builtin.command:
+    cmd: runuser -u postgres -- psql -Atc "select rolname from pg_roles where rolcanlogin and rolname = '{{ item }}'"
+  loop: "{{ postgres_login_disabled_roles }}"
+  register: postgres_login_check
+  changed_when: false
+  check_mode: false
+
+- name: Former contributors' roles cannot log in
+  ansible.builtin.command:
+    cmd: runuser -u postgres -- psql -v ON_ERROR_STOP=1 -c "ALTER ROLE {{ item.item }} NOLOGIN"
+  loop: "{{ postgres_login_check.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stdout | length > 0
+  changed_when: true
+
+- name: Report former contributors' roles that can still log in when only checking
+  ansible.builtin.debug:
+    msg: "{{ item.item }} can still log in"
+  loop: "{{ postgres_login_check.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: ansible_check_mode and item.stdout | length > 0
+  changed_when: true

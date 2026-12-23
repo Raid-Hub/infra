@@ -69,8 +69,9 @@ jobs:
         run: |
           export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
           # A push leaves a new Postgres migration waiting for the approval in the migrate job, so only the nightly and manual runs fail on it.
-          if [ "${{ github.event_name }}" = push ]; then extra="-e migrations_postgres_pending_fails=false"; else extra=""; fi
-          ansible-playbook site.yml --check --diff $extra | tee "$RUNNER_TEMP/check.log"
+          extra=()
+          if [ "${{ github.event_name }}" = push ]; then extra=(-e migrations_postgres_pending_fails=false); fi
+          ansible-playbook site.yml --check --diff "${extra[@]}" | tee "$RUNNER_TEMP/check.log"
           if grep -Eq 'changed=[1-9]' "$RUNNER_TEMP/check.log"; then
             echo "::error::The host differs from the playbook. Review the diff above."
             exit 1
@@ -79,7 +80,7 @@ jobs:
       - name: Find out whether a Postgres migration is pending
         id: pending
         run: |
-          status=$(ssh -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes root@"$RH_HOST" /usr/local/bin/raidhub-migrate-postgres status 2>&1)
+          status=$(ssh -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o IdentitiesOnly=yes -i "$HOME/.ssh/deploy_key" -o BatchMode=yes root@"$RH_HOST" /usr/local/bin/raidhub-migrate-postgres status 2>&1)
           echo "$status"
           if echo "$status" | grep -q Pending; then echo "postgres_pending=true" >> "$GITHUB_OUTPUT"; else echo "postgres_pending=false" >> "$GITHUB_OUTPUT"; fi
 

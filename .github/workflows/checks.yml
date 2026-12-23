@@ -109,3 +109,29 @@ jobs:
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | grep -q "no migrations to run"
           after=$(docker exec pg pg_dump -U dev -d raidhub -s -T goose_db_version -T goose_db_version_id_seq | grep -vE '^--|^$|restrict' | md5sum)
           test "$before" = "$after"
+
+  schema-compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: ./.github/actions/install-goose
+      - name: Comparison unit tests
+        run: python3 -m unittest discover -s tools/schema
+      - name: A database built from the migrations equals another, and a hand-made change fails the comparison
+        run: |
+          tools/schema/fresh-databases.sh start
+          SCHEMA_PG_NAME=live-pg SCHEMA_CH_NAME=live-ch SCHEMA_PG_PORT=55462 SCHEMA_CH_PORT=19062 tools/schema/fresh-databases.sh start
+          pg_expected="docker exec -i rh-schema-pg psql -U dev -d raidhub -X -Atq -v ON_ERROR_STOP=1"
+          pg_live="docker exec -i live-pg psql -U dev -d raidhub -X -Atq -v ON_ERROR_STOP=1"
+          ch_expected="docker exec -i rh-schema-ch clickhouse-client"
+          ch_live="docker exec -i live-ch clickhouse-client"
+          tools/schema/schema_compare.py check postgres --expected-cmd "$pg_expected" --live-cmd "$pg_live"
+          tools/schema/schema_compare.py check clickhouse --expected-cmd "$ch_expected" --live-cmd "$ch_live"
+          docker exec live-pg psql -U dev -d raidhub -v ON_ERROR_STOP=1 -c 'ALTER TABLE core.player ADD COLUMN hand_added integer' -c 'CREATE INDEX hand_idx ON core.player (hand_added)' -c 'CREATE TABLE core.hand_made (id integer)'
+          docker exec live-ch clickhouse-client -q 'CREATE TABLE default.hand_made (x UInt8) ENGINE = Memory'
+          ! tools/schema/schema_compare.py check postgres --expected-cmd "$pg_expected" --live-cmd "$pg_live" | tee pg-diff.txt
+          grep -q 'core.player.hand_added' pg-diff.txt
+          grep -q 'idx core.hand_idx' pg-diff.txt
+          grep -q 'rel core.hand_made' pg-diff.txt
+          ! tools/schema/schema_compare.py check clickhouse --expected-cmd "$ch_expected" --live-cmd "$ch_live" | tee ch-diff.txt
+          grep -q 'tbl hand_made' ch-diff.txt

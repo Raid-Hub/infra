@@ -16,6 +16,15 @@
     mode: "0644"
     directory_mode: "0755"
 
+- name: Postgres migrations are copied from the repo
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../datastores/postgres/migrations/"
+    dest: "{{ migrations_dir }}/postgres/"
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+
 - name: Goose and the ClickHouse migrations are on the host
   ansible.builtin.stat:
     path: "{{ item }}"

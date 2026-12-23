@@ -2,3 +2,9 @@ migrations_goose_url: https://github.com/pressly/goose/releases/download/v3.30.2
 migrations_goose_sha256: 82d5818c1f33a28396822ce6bbaa18d05ee1c4591ed4b2257a2395743f2d12b5
 migrations_dir: /opt/raidhub/migrations
 migrations_clickhouse_dsn: clickhouse://default:@127.0.0.1:9000/default?allow_experimental_refreshable_materialized_view=1
+migrations_postgres_command: /usr/local/bin/raidhub-migrate-postgres
+migrations_postgres_dsn: host=/var/run/postgresql dbname=raidhub user=postgres
+# Apply pending Postgres migrations. Only the gated migrate job in host.yml sets this.
+migrations_postgres_apply: false
+# Fail a check run while a Postgres migration is pending. host.yml turns this off on a push, where the pending migration is still waiting for approval.
+migrations_postgres_pending_fails: true

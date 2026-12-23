@@ -10,6 +10,7 @@
     - ssh_access
     - certbot
     - clickhouse
-    - migrations
+    - role: migrations
+      tags: migrations
     - cron
     - observability

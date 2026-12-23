@@ -85,7 +85,9 @@
 
 - name: No Postgres migration is pending when only checking
   ansible.builtin.fail:
-    msg: "Postgres migrations are pending or the migration files are not on the host yet. Approve the migrate job of the host workflow run for the merge that added them."
+    msg: >-
+      Postgres migrations are pending or the migration files are not on the host yet.
+      Approve the migrate job of the host workflow run for the merge that added them.
   when:
     - ansible_check_mode
     - migrations_postgres_pending_fails

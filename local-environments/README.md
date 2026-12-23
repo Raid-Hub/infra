@@ -38,3 +38,16 @@ An older, unrelated container named `services-rabbit-1` can hold port 5672 and s
 ## Comparing two builds of the site
 
 `next start` each build on its own port, and open each in its own isolated browser context. The API reflects the request's `Origin` in `Access-Control-Allow-Origin` and caches the response for 30 seconds without `Vary: Origin` (Raid-Hub/API#169), so two sites sharing one browser cache fail CORS.
+
+## Signing in locally
+
+Owner-only Web-App features (the account page, anything behind `user.*`) need a signed-in session. Real Bungie sign-in cannot be driven by an agent: Bungie sends you to a platform login (Steam, PSN, Xbox, Epic) that needs the owner's own credentials, and the Bungie OAuth app (client 42678) only registers the redirect `https://localhost:5173/oauth/callback`. If you can sign in by hand, run a small HTTPS forwarder on 5173 (cert from `mkcert localhost`) that answers `/oauth/callback` with a 302 to `<site>/api/auth/callback/bungie` plus the same query string, and set `NEXTAUTH_URL` to that site. The state cookie is host-scoped, not port-scoped, so the callback accepts it. Another agent may already hold 5173, so check `lsof -ti :5173 -sTCP:LISTEN` first and do not kill it.
+
+Without a Bungie login, `seed-session.sh` writes a user, an account, the player's Destiny profiles and a session into the Web-App's local libSQL file, and prints the session token. This is a seeded row, not a login: it proves owner-only code paths, not the OAuth flow, so say so in the PR. The Bungie account row holds a placeholder token, so anything that needs the user's own Bungie token (private collections) is not exercised, while public Bungie reads work.
+
+```
+cd Web-App && bunx prisma migrate deploy      # creates prisma/raidhub-sqlite.db
+infra/local-environments/seed-session.sh <bungie membership id> <destiny id>:<membership type>[:primary] ...
+```
+
+The Bungie membership id and the Destiny memberships come from `GET /Platform/Destiny2/254/Profile/<destiny id>/LinkedProfiles/?getAllMemberships=true`. Set `WEBAPP_DIR` when the site runs from a Web-App worktree rather than the sibling checkout. Then start the site (`NEXTAUTH_URL=http://localhost:<port> bunx next start -p <port>`), open any page of it, and set the cookie in the browser on that origin: `document.cookie = "authjs.session-token=<token>; path=/"`. Reload `/account`. Cookies are per host, so `127.0.0.1:<port>` is a signed-out view of the same site, which is how to check what other visitors see. A session seeded for a second user is how to check that a non-owner is refused.

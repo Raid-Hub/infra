@@ -1,0 +1,56 @@
+name: schema-check
+
+on:
+  schedule:
+    - cron: "47 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: schema-check
+  cancel-in-progress: false
+
+jobs:
+  live-equals-migrations:
+    runs-on: ubuntu-latest
+    environment: host
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: ./.github/actions/install-goose
+      - uses: ./.github/actions/host-ssh
+        with:
+          ssh-private-key: ${{ secrets.RH_SSH_PRIVATE_KEY }}
+          known-hosts: ${{ secrets.RH_SSH_KNOWN_HOSTS }}
+          access-client-id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access-client-secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+
+      - name: Build empty databases from the migrations
+        run: tools/schema/fresh-databases.sh start
+
+      - name: No Postgres migration is pending on the host
+        run: |
+          ssh ssh.raidhub.io bash -s -- pending < tools/schema/host-migrate.sh | tee pending.txt
+          if grep -qx 'pending=true' pending.txt; then
+            echo "::error::A Postgres migration is merged but not applied. Approve the prod-migrations job of the host run."
+            exit 1
+          fi
+
+      - name: Production Postgres equals the migrations
+        if: ${{ !cancelled() }}
+        run: |
+          tools/schema/schema_compare.py check postgres \
+            --expected-cmd "docker exec -i rh-schema-pg psql -U dev -d raidhub -X -Atq -v ON_ERROR_STOP=1" \
+            --live-cmd "ssh ssh.raidhub.io runuser -u postgres -- psql -X -Atq -v ON_ERROR_STOP=1 -d raidhub"
+
+      - name: Production ClickHouse equals the migrations
+        if: ${{ !cancelled() }}
+        run: |
+          tools/schema/schema_compare.py check clickhouse \
+            --expected-cmd "docker exec -i rh-schema-ch clickhouse-client" \
+            --live-cmd "ssh ssh.raidhub.io clickhouse-client"
+
+      - name: Remove the throwaway databases
+        if: ${{ always() }}
+        run: tools/schema/fresh-databases.sh stop

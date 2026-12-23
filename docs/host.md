@@ -14,7 +14,7 @@ Scheduled work is root's crontab, installed from `cron/jobs.crontab`; its jobs c
 
 ## What is managed from this repository
 
-The Ansible playbook in `ansible/` (applied on every merge to main and checked nightly) manages: the `/RaidHub` mount, permissions of the environment files, RabbitMQ, the firewall, Postgres role logins, SSH access, certbot, the ClickHouse profile, the cron schedule, and the Prometheus and Promtail configs. Database schemas come from `datastores/` and are applied with goose. Everything under `terraform/` describes the Cloudflare side.
+The Ansible playbook in `ansible/` (applied on every merge to main and checked nightly) manages: the `/RaidHub` mount, permissions of the environment files, RabbitMQ, the firewall, Postgres role logins, SSH access, certbot, the ClickHouse profile, the cron schedule, and the Prometheus and Promtail configs. Database schemas come from `datastores/` and are applied with goose: ClickHouse by the playbook, Postgres by the approval-gated `migrate` job, and a nightly `schema-check` run fails when production's schema differs from the migrations. Everything under `terraform/` describes the Cloudflare side.
 
 ## What is not managed here yet
 

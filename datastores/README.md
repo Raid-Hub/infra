@@ -15,4 +15,12 @@ The ClickHouse profile in `clickhouse/users.xml` sets `flatten_nested=0` so `Nes
 
 Migration 008 creates a refreshable materialized view, which ClickHouse 24.7 treats as experimental. The profile in `clickhouse/users.xml` enables it for development and CI. Production does not enable it in its profile, so the `migrations` Ansible role passes it in the connection string. The view keeps refreshing without the setting once it exists.
 
-On production, ClickHouse migrations are applied by the `host` workflow: a merge to main that touches `datastores/clickhouse/migrations` runs the `migrations` role, which installs the pinned goose, copies the migrations to the host and runs `goose up`. The nightly check fails if any migration is pending. Postgres migrations are still applied by hand.
+On production, ClickHouse migrations are applied by the `host` workflow: a merge to main that touches `datastores/clickhouse/migrations` runs the `migrations` role, which installs the pinned goose, copies the migrations to the host and runs `goose up`. The nightly check fails if any migration is pending. Postgres migrations are applied by the `migrate` job of the same workflow. It waits for approval in the `prod-migrations` environment, checks that the live schema still equals the migrations already applied, runs `goose up` on the host as the local `postgres` user, and checks again. It is skipped when `goose status` on the host shows nothing pending.
+
+The `schema-check` workflow runs nightly and fails when production's Postgres or ClickHouse catalog differs from what the migrations produce, or when a Postgres migration is pending. To run the same comparison by hand, build throwaway databases with `tools/schema/fresh-databases.sh start` and point `tools/schema/schema_compare.py check postgres` at them and at the database to check:
+
+    tools/schema/schema_compare.py check postgres \
+      --expected-cmd "docker exec -i rh-schema-pg psql -U dev -d raidhub -X -Atq -v ON_ERROR_STOP=1" \
+      --live-cmd "psql -X -Atq -v ON_ERROR_STOP=1 \"$POSTGRES_URL\""
+
+`tools/schema/fresh-databases.sh stop` removes the containers. The ClickHouse comparison covers table names, engines and column types, not table definitions.

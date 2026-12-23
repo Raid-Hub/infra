@@ -1,0 +1,43 @@
+name: SSH to the production host
+description: Installs the pinned cloudflared and writes an ssh config so `ssh ssh.raidhub.io <command>` reaches the host through Cloudflare Access
+inputs:
+  ssh-private-key:
+    required: true
+  known-hosts:
+    required: true
+  access-client-id:
+    required: true
+  access-client-secret:
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64
+        echo "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2  cloudflared" | sha256sum -c -
+        sudo install cloudflared /usr/local/bin/cloudflared
+        rm cloudflared
+    - shell: bash
+      env:
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+        SSH_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        ACCESS_CLIENT_ID: ${{ inputs.access-client-id }}
+        ACCESS_CLIENT_SECRET: ${{ inputs.access-client-secret }}
+      run: |
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+        printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+        chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+        cat > ~/.ssh/config <<CONFIG
+        Host ssh.raidhub.io
+          User root
+          ProxyCommand cloudflared access ssh --hostname %h
+          IdentityFile ~/.ssh/deploy_key
+          IdentitiesOnly yes
+          BatchMode yes
+          UserKnownHostsFile ~/.ssh/known_hosts
+        CONFIG
+        chmod 600 ~/.ssh/config
+        echo "TUNNEL_SERVICE_TOKEN_ID=$ACCESS_CLIENT_ID" >> "$GITHUB_ENV"
+        echo "TUNNEL_SERVICE_TOKEN_SECRET=$ACCESS_CLIENT_SECRET" >> "$GITHUB_ENV"

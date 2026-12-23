@@ -22,6 +22,27 @@ jobs:
       - name: Scan full history for secrets
         run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.21.2 detect --source /repo --redact --no-banner
 
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: "3.12"
+      - name: YAML style
+        run: |
+          pip install --quiet yamllint==1.37.1
+          yamllint -c .yamllint.yml --strict .
+      - name: Shell scripts
+        run: git ls-files '*.sh' | xargs shellcheck
+      - name: Workflows
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+      - name: JSON files parse
+        run: |
+          git ls-files '*.json' | while read -r f; do
+            python3 -m json.tool "$f" >/dev/null || { echo "::error file=$f::invalid JSON"; exit 1; }
+          done
+
   terraform:
     runs-on: ubuntu-latest
     steps:
@@ -75,7 +96,7 @@ jobs:
             -v "$PWD/datastores/clickhouse/named_collections.xml:/etc/clickhouse-server/config.d/named_collections.xml:ro" \
             -v "$PWD/datastores/clickhouse/users.xml:/etc/clickhouse-server/users.d/users.xml:ro" \
             clickhouse/clickhouse-server:24.9.1
-          for i in $(seq 1 60); do docker exec pg pg_isready -U dev -d raidhub -q && docker exec ch clickhouse-client -q "select 1" >/dev/null 2>&1 && break; sleep 2; done
+          for _ in $(seq 1 60); do docker exec pg pg_isready -U dev -d raidhub -q && docker exec ch clickhouse-client -q "select 1" >/dev/null 2>&1 && break; sleep 2; done
           sleep 5
       - name: Every migration applies to an empty database, and a second run changes nothing
         run: |
@@ -97,15 +118,15 @@ jobs:
           docker exec ch clickhouse-client -q 'DROP TABLE default.goose_db_version'
           goose -dir datastores/postgres/migrations postgres "$PG" status
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" status
-          for i in 1 2; do
+          for _ in 1 2; do
             docker exec -i pg psql -v ON_ERROR_STOP=1 -U dev -d raidhub < datastores/postgres/adopt-existing.sql
             docker exec -i ch clickhouse-client --multiquery < datastores/clickhouse/adopt-existing.sql
           done
           goose -dir datastores/postgres/migrations postgres "$PG" up 2>&1 | tee pg-adopt.log
-          ! grep -qE "OK +0(0[1-9]|1[0-2])_" pg-adopt.log
+          if grep -qE "OK +0(0[1-9]|1[0-2])_" pg-adopt.log; then exit 1; fi
           goose -dir datastores/postgres/migrations postgres "$PG" up 2>&1 | grep -q "no migrations to run"
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | tee ch-adopt.log
-          ! grep -qE "OK +00[1-7]_" ch-adopt.log
+          if grep -qE "OK +00[1-7]_" ch-adopt.log; then exit 1; fi
           goose -dir datastores/clickhouse/migrations clickhouse "$CH" up 2>&1 | grep -q "no migrations to run"
           after=$(docker exec pg pg_dump -U dev -d raidhub -s -T goose_db_version -T goose_db_version_id_seq | grep -vE '^--|^$|restrict' | md5sum)
           test "$before" = "$after"

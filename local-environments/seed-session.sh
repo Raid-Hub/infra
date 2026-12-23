@@ -13,7 +13,7 @@ db="$webapp/prisma/raidhub-sqlite.db"
 
 bungie_id="$1"; shift
 now="strftime('%Y-%m-%dT%H:%M:%fZ', 'now')"
-token="$(uuidgen | tr 'A-Z' 'a-z')"
+token="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 
 {
   echo "INSERT OR IGNORE INTO bungie_user (bungie_membership_id, name, updated_at) VALUES ('$bungie_id', 'local-$bungie_id', $now);"

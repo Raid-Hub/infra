@@ -76,4 +76,4 @@ STDERR=/var/log/raidhub/cron.err
 
 # Cheat Detection - Cheater detection and account maintenance, 4 times daily at 5:30 AM, 1:30 PM, 7:30 PM, 11:30 PM UTC
 # id: cheat-detection
-30 5,13,19,23 * * * cheat-detection
+30 5,13,19,23 * * * flock -n /tmp/cheat-detection.lock -c "cheat-detection"

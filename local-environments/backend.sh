@@ -112,7 +112,7 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$S3_CONTAINER"; then
 fi
 
 if [ ! -f api-keys.json ]; then
-    printf '[{"description":"local dev key","origin":"*","key":"%s"}]\n' "$(uuidgen | tr 'A-Z' 'a-z')" > api-keys.json
+    printf '[{"description":"local dev key","origin":"*","key":"%s"}]\n' "$(uuidgen | tr '[:upper:]' '[:lower:]')" > api-keys.json
 fi
 KEY="$(sed -n 's/.*"key": *"\([^"]*\)".*/\1/p' api-keys.json | head -1)"
 

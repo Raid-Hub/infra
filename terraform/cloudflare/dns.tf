@@ -30,6 +30,7 @@ locals {
     ssh_raidhub_io_cname                 = { name = "ssh.raidhub.io", type = "CNAME", content = "c402f03f-8d71-4b7e-953b-09d852ca9780.cfargotunnel.com", ttl = 1, proxied = true, priority = null, comment = null }
     staging_raidhub_io_cname             = { name = "staging.raidhub.io", type = "CNAME", content = "cname.vercel-dns.com", ttl = 1, proxied = true, priority = null, comment = null }
     torrent_raidhub_io_cname             = { name = "torrent.raidhub.io", type = "CNAME", content = "43be6158-9e89-45a5-b4d6-9566dd3172bf.cfargotunnel.com", ttl = 1, proxied = true, priority = null, comment = null }
+    usercontent_raidhub_io_cname         = { name = "usercontent.raidhub.io", type = "CNAME", content = "public.r2.dev", ttl = 1, proxied = true, priority = null, comment = null }
     www_raidhub_io_cname                 = { name = "www.raidhub.io", type = "CNAME", content = "cname.vercel-dns.com", ttl = 1, proxied = false, priority = null, comment = null }
   }
 }

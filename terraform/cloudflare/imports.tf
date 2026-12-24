@@ -159,3 +159,8 @@ import {
   to = cloudflare_zero_trust_tunnel_cloudflared_config.hetzner
   id = "d328b65b99d664f6b1154eb8ad986a60/c402f03f-8d71-4b7e-953b-09d852ca9780"
 }
+
+import {
+  to = cloudflare_dns_record.dns["usercontent_raidhub_io_cname"]
+  id = "d83a6d61dadd64ef48969d76f8f3b4e5/6759efa71ff806afe388d04bcc1784fc"
+}

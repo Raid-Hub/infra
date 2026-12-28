@@ -1,0 +1,13 @@
+- name: Iris unit is installed
+  ansible.builtin.copy:
+    src: iris.service
+    dest: /etc/systemd/system/iris.service
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Iris is enabled at boot
+  ansible.builtin.systemd:
+    name: iris.service
+    enabled: true
+    daemon_reload: true

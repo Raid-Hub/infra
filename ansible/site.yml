@@ -12,5 +12,6 @@
     - clickhouse
     - role: migrations
       tags: migrations
+    - iris
     - cron
     - observability

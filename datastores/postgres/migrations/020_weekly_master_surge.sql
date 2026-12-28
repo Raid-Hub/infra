@@ -1,10 +1,11 @@
 -- +goose Up
 -- Weekly Master raid surge/modifier set for each Tuesday 17:00 UTC reset window.
+-- Game-wide weekly schedule metadata, joined to a PGCR by timestamp like definitions.season.
 -- PGCRs do not store weekly surges, so API lookups join a PGCR timestamp to the containing week.
 -- Idempotent because CI re-applies migrations after adopting a database that already has the schema.
 -- Do not backfill rows here.
 
-CREATE TABLE IF NOT EXISTS "core"."weekly_master_surge" (
+CREATE TABLE IF NOT EXISTS "definitions"."weekly_master_surge" (
     "week_start" TIMESTAMPTZ NOT NULL,
     "week_end" TIMESTAMPTZ NOT NULL,
     "modifier_hashes" BIGINT[] NOT NULL,
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS "core"."weekly_master_surge" (
 
 -- PGCR lookup is week_start <= t AND t < week_end. The primary key covers the opening bound;
 -- week_end is unique because it is always week_start plus seven days, and that index covers the exclusive close.
-CREATE UNIQUE INDEX IF NOT EXISTS "weekly_master_surge_week_end_key" ON "core"."weekly_master_surge" ("week_end");
+CREATE UNIQUE INDEX IF NOT EXISTS "weekly_master_surge_week_end_key" ON "definitions"."weekly_master_surge" ("week_end");
 
 -- Services writes this table as raidhub_user (collector upserts and backfill) and readonly may read it.
 -- Schema default privileges already cover tables created by the migrating role; these grants cover
@@ -38,14 +39,14 @@ CREATE UNIQUE INDEX IF NOT EXISTS "weekly_master_surge_week_end_key" ON "core"."
 DO $$
 BEGIN
     IF EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'raidhub_user') THEN
-        GRANT SELECT, INSERT, UPDATE ON "core"."weekly_master_surge" TO raidhub_user;
+        GRANT SELECT, INSERT, UPDATE ON "definitions"."weekly_master_surge" TO raidhub_user;
     END IF;
     IF EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'readonly') THEN
-        GRANT SELECT ON "core"."weekly_master_surge" TO readonly;
+        GRANT SELECT ON "definitions"."weekly_master_surge" TO readonly;
     END IF;
 END
 $$;
 -- +goose StatementEnd
 
 -- +goose Down
-DROP TABLE IF EXISTS "core"."weekly_master_surge";
+DROP TABLE IF EXISTS "definitions"."weekly_master_surge";

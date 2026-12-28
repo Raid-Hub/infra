@@ -67,6 +67,7 @@ jobs:
       - name: Confirm the host matches the playbook
         if: ${{ !(github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply))) }}
         working-directory: ansible
+        shell: bash
         run: |
           export ANSIBLE_SSH_ARGS="-o ControlMaster=auto -o ControlPersist=60s -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
           ansible-playbook site.yml --check --diff | tee "$RUNNER_TEMP/check.log"

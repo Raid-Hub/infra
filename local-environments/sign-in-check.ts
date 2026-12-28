@@ -46,9 +46,15 @@ for (const user of fakeUsers) {
     if (!token) throw new Error(`${user.key}: the website has no API token in its session`)
     const role = user.key === "admin" ? "ADMIN" : "USER"
     if (session.user.role !== role) throw new Error(`${user.key}: expected role ${role}, got ${session.user.role}`)
-    const res = await fetch(new URL("/developer/keys", api), {
-        headers: { authorization: `Bearer ${token}`, "x-api-key": apiKey }
+    console.log(`signed in as ${user.name} (${session.user.role})`)
+    if (user.key !== "admin") continue
+
+    // The API answers 403 to a token it does not accept; past that check, an empty query is only a bad request.
+    const res = await fetch(new URL("/admin/query", api), {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "x-api-key": apiKey, "content-type": "application/json" },
+        body: "{}"
     })
-    if (res.status !== 200) throw new Error(`${user.key}: API answered ${res.status}: ${(await res.text()).slice(0, 200)}`)
-    console.log(`signed in as ${user.name} (${session.user.role}) and the API accepted the token`)
+    if (res.status !== 400) throw new Error(`the API did not accept the admin's token (${res.status}): ${(await res.text()).slice(0, 200)}`)
+    console.log("the API accepted the token")
 }

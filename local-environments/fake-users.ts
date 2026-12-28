@@ -3,6 +3,7 @@ export type FakeUser = {
     bungieMembershipId: string
     name: string
     destiny: { membershipId: string; membershipType: number }
+    vanity?: string
 }
 
 /** The two people the fake Bungie can sign in. up.sh seeds the same ids into the website's database. */
@@ -11,6 +12,7 @@ export const fakeUsers: readonly FakeUser[] = [
         key: "player",
         bungieMembershipId: "9010",
         name: "Newo#9010",
+        vanity: "newo",
         destiny: { membershipId: "4611686018488107374", membershipType: 3 }
     },
     {

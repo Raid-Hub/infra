@@ -1,7 +1,7 @@
 // Stands in for the three bungie.net endpoints sign-in uses. Local only: it believes whoever clicks.
 import { Database } from "bun:sqlite"
 import { fakeUsers } from "./fake-users"
-import { PlayerLookup, type Player } from "./player-lookup"
+import { PlayerLookup, type Player, type Vanity } from "./player-lookup"
 
 const port = Number(process.env.FAKE_BUNGIE_PORT)
 const redirectUri = process.env.BUNGIE_REDIRECT_URI!
@@ -27,17 +27,29 @@ async function seed(player: Player) {
     db.close()
 }
 
+/** Vanity pages are served from the website database, so a name only opens locally once it is stored there. */
+function saveVanity({ name, destinyMembershipId }: Vanity) {
+    const db = new Database(`${webDir}/prisma/raidhub-sqlite.db`)
+    db.run("UPDATE destiny_profile SET vanity = NULL WHERE vanity = ?", [name])
+    db.run("UPDATE destiny_profile SET vanity = ? WHERE destiny_membership_id = ?", [name, destinyMembershipId])
+    db.close()
+}
+
 async function codeFor(input: string) {
-    const player = await lookup.find(input)
+    const { player, vanity } = await lookup.find(input)
     // A fixed user's profile stays theirs, so it cannot end up split across two accounts.
     const fixed = fakeUsers.find(u => player.destiny.some(d => d.membershipId === u.destiny.membershipId))
+    if (!fixed) await seed(player)
+    if (vanity) saveVanity(vanity)
     if (fixed) return fixed.key
-    await seed(player)
     signable.set(player.bungieMembershipId, player)
     return player.bungieMembershipId
 }
 
-for (const user of fakeUsers) await seed(signable.get(user.key)!)
+for (const user of fakeUsers) {
+    await seed(signable.get(user.key)!)
+    if (user.vanity) saveVanity({ name: user.vanity, destinyMembershipId: user.destiny.membershipId })
+}
 
 function signInPage(state: string, error?: string) {
     const links = fakeUsers

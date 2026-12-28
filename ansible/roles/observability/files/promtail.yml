@@ -20,9 +20,9 @@ scrape_configs:
         job: systemd-journal
 
     relabel_configs:
-      # 1. Keep only the four services
+      # 1. Keep only the RaidHub services
       - source_labels: ["__journal_syslog_identifier"]
-        regex: "atlas|hermes|zeus|api|discord-bot"
+        regex: "atlas|hermes|iris|zeus|api|discord-bot"
         action: keep
   
 

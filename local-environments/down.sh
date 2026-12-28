@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 export ROOT_DIR
-# shellcheck source=processes.sh
+# shellcheck source=/dev/null
 . "$(dirname "${BASH_SOURCE[0]}")/processes.sh"
 
 stop web; stop auth; stop fake-bungie

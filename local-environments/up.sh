@@ -9,7 +9,7 @@ set -euo pipefail
 INFRA_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT_DIR="$(cd "$INFRA_DIR/.." && pwd)"
 HERE="$INFRA_DIR/local-environments"
-# shellcheck source=processes.sh
+# shellcheck source=/dev/null
 . "$HERE/processes.sh"
 
 MODE=new

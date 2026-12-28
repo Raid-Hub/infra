@@ -19,7 +19,7 @@ The API runs on port 8100 (not the shared default 8000), under a small superviso
 
 ## The whole site
 
-`up.sh` runs `backend.sh`, then starts a fake Bungie (:8431), the Auth worker from `origin/main` in `../Auth-local` (:8430) and the website from `../Web-App` (:3000) with `NEW_AUTH_ENABLED=true`, signs both fake users in, and checks that the API accepts their tokens. Open the site, sign in, and pick the player (Newo#9010) or the admin on the fake Bungie page. Run it again to restart; `down.sh` stops it. Logs and local signing keys are in `../.local-stack`.
+`up.sh` runs `backend.sh`, then starts a fake Bungie (:8431), the Auth worker from `origin/main` in `../Auth-local` (:8430) and the website from `../Web-App` (:3000) with `NEW_AUTH_ENABLED=true`, signs both fake users in, and checks that the API accepts their tokens. Open the site, sign in, and pick the player (Newo#9010) or the admin on the fake Bungie page. The page also takes a Bungie membership id, a Destiny profile id or a raidhub.io profile URL and signs you in as that player (needs a real Bungie API key). Run it again to restart; `down.sh` stops it. Logs and local signing keys are in `../.local-stack`.
 
 The fake replaces Bungie for sign-in only. Public Bungie reads and `data.sh` still need a real API key, and anything that calls Bungie as the signed-in user is not exercised.
 

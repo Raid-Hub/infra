@@ -4,12 +4,12 @@
 CREATE TABLE IF NOT EXISTS "core"."instance_outbox" (
     "seq" BIGSERIAL PRIMARY KEY,
     "instance_id" BIGINT NOT NULL,
-    "stale_date_completed" TIMESTAMPTZ(0),
+    "old_date_completed" TIMESTAMPTZ(0),
     "queued_at" TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-COMMENT ON COLUMN "core"."instance_outbox"."stale_date_completed" IS
-    'Completion date before an update or delete. ClickHouse sorts by this date, so removing the old row needs it.';
+COMMENT ON COLUMN "core"."instance_outbox"."old_date_completed" IS
+    'date_completed before the update or delete. ClickHouse identifies a run by date_completed and instance_id, so without the old date a moved run would be counted twice and a deleted run would stay.';
 
 -- Orders copies of the same instance in ClickHouse: the highest version wins.
 CREATE SEQUENCE IF NOT EXISTS "core"."instance_replica_version";

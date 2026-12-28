@@ -93,21 +93,11 @@ jobs:
       TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
       TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
-        with:
-          python-version: "3.12"
-
       - name: Install cloudflared
         run: |
           curl -fsSL -o cloudflared.deb https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64.deb
           echo "a260a36f2ca67f64f71c8cdfda0e1c7a5c8bc32c6da0bb186f4a3e4481a11ac9  cloudflared.deb" | sha256sum -c -
           sudo dpkg -i cloudflared.deb
-
-      - name: Install Ansible
-        run: |
-          pip install --quiet ansible-core==2.16.20
-          ansible-galaxy collection install -r ansible/requirements.yml
 
       - name: Load SSH credentials
         env:
@@ -120,7 +110,5 @@ jobs:
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
 
       - name: Apply pending Postgres migrations
-        working-directory: ansible
         run: |
-          export ANSIBLE_SSH_ARGS="-o ControlMaster=auto -o ControlPersist=60s -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
-          ansible-playbook site.yml --tags migrations -e migrations_postgres_apply=true --diff
+          ssh -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o IdentitiesOnly=yes -i "$HOME/.ssh/deploy_key" -o BatchMode=yes root@"$RH_HOST" /usr/local/bin/raidhub-migrate-postgres up

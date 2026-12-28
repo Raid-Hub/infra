@@ -93,12 +93,3 @@
     - >-
       migrations_postgres_status.skipped | default(false)
       or (migrations_postgres_status.stdout ~ migrations_postgres_status.stderr) is search('Pending')
-
-- name: Pending Postgres migrations are applied
-  ansible.builtin.command:
-    argv: ["{{ migrations_postgres_command }}", up]
-  register: migrations_postgres_up
-  changed_when: "'no migrations to run' not in (migrations_postgres_up.stdout ~ migrations_postgres_up.stderr)"
-  when:
-    - migrations_postgres_apply
-    - (migrations_postgres_status.stdout ~ migrations_postgres_status.stderr) is search('Pending')

@@ -15,12 +15,13 @@ END
 $$;
 -- +goose StatementEnd
 
--- An update or delete of the instance itself also records the old completion date, which finds the ClickHouse row to remove.
+-- ClickHouse identifies a run by date_completed and instance_id. When the instance row is updated or deleted, the date it
+-- had before is the only way to find the ClickHouse row to remove.
 -- +goose StatementBegin
-CREATE OR REPLACE FUNCTION "core"."queue_stale_instance"() RETURNS trigger
+CREATE OR REPLACE FUNCTION "core"."queue_instance_with_old_date"() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
-    INSERT INTO core.instance_outbox (instance_id, stale_date_completed) SELECT instance_id, date_completed FROM changed_rows;
+    INSERT INTO core.instance_outbox (instance_id, old_date_completed) SELECT instance_id, date_completed FROM changed_rows;
     RETURN NULL;
 END
 $$;
@@ -51,7 +52,7 @@ BEGIN
                 'CREATE TRIGGER %I AFTER %s ON %s REFERENCING %s TABLE AS changed_rows FOR EACH STATEMENT EXECUTE FUNCTION %s()',
                 'instance_outbox_' || operation, operation, target,
                 CASE operation WHEN 'insert' THEN 'NEW' ELSE 'OLD' END,
-                CASE WHEN target = 'core.instance'::regclass AND operation <> 'insert' THEN 'core.queue_stale_instance' ELSE 'core.queue_instance_change' END);
+                CASE WHEN target = 'core.instance'::regclass AND operation <> 'insert' THEN 'core.queue_instance_with_old_date' ELSE 'core.queue_instance_change' END);
         END LOOP;
         CONTINUE WHEN EXISTS (SELECT FROM pg_trigger WHERE tgrelid = target AND tgname = 'instance_outbox_truncate');
         EXECUTE format('CREATE TRIGGER instance_outbox_truncate BEFORE TRUNCATE ON %s FOR EACH STATEMENT EXECUTE FUNCTION core.refuse_instance_truncate()', target);
@@ -62,5 +63,5 @@ $$;
 
 -- +goose Down
 DROP FUNCTION IF EXISTS "core"."queue_instance_change"() CASCADE;
-DROP FUNCTION IF EXISTS "core"."queue_stale_instance"() CASCADE;
+DROP FUNCTION IF EXISTS "core"."queue_instance_with_old_date"() CASCADE;
 DROP FUNCTION IF EXISTS "core"."refuse_instance_truncate"() CASCADE;

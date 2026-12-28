@@ -13,7 +13,6 @@ CREATE TABLE IF NOT EXISTS "definitions"."weekly_master_surge" (
     "confidence" TEXT NOT NULL,
     "collected_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "notes" TEXT,
-    "evidence" JSONB NOT NULL DEFAULT '{}'::jsonb,
     CONSTRAINT "weekly_master_surge_pkey" PRIMARY KEY ("week_start"),
     CONSTRAINT "weekly_master_surge_week_start_chk" CHECK (
         EXTRACT(DOW FROM "week_start" AT TIME ZONE 'UTC') = 2

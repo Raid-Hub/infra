@@ -164,3 +164,8 @@ import {
   to = cloudflare_dns_record.dns["usercontent_raidhub_io_cname"]
   id = "d83a6d61dadd64ef48969d76f8f3b4e5/6759efa71ff806afe388d04bcc1784fc"
 }
+
+import {
+  to = cloudflare_ruleset.custom_firewall
+  id = "zones/d83a6d61dadd64ef48969d76f8f3b4e5/5b78fc1ce20e4d98b52aa5572297717f"
+}

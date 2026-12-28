@@ -87,5 +87,5 @@ STDERR=/var/log/raidhub/cron.err
 */15 * * * * flock -n /tmp/recount-team-size.lock -c "recount-team-size -apply"
 
 # Propose accounts that look like taxis, for review on /admin/taxis, daily at 8:20 AM UTC
-# id: find-bots
-20 8 * * * flock -n /tmp/find-bots.lock -c "find-bots -apply"
+# id: find-taxis
+20 8 * * * flock -n /tmp/find-taxis.lock -c "find-taxis -apply"

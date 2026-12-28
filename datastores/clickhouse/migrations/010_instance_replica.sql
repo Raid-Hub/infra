@@ -42,6 +42,9 @@ CREATE TABLE IF NOT EXISTS instance_replica
             )
         )
     ),
+    is_whitelisted UInt8,
+    season_id UInt16,
+    skull_hashes Array(UInt32),
     version UInt64,
     is_deleted UInt8
 )

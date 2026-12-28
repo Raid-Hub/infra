@@ -77,3 +77,11 @@ STDERR=/var/log/raidhub/cron.err
 # Cheat Detection - Cheater detection and account maintenance, 4 times daily at 5:30 AM, 1:30 PM, 7:30 PM, 11:30 PM UTC
 # id: cheat-detection
 30 5,13,19,23 * * * flock -n /tmp/cheat-detection.lock -c "cheat-detection"
+
+# ============================================================================
+# Known Bots
+# ============================================================================
+
+# Recount the team size of runs for accounts approved or rejected as bots since the last recount
+# id: recount-team-size
+*/15 * * * * flock -n /tmp/recount-team-size.lock -c "recount-team-size -apply"

@@ -118,6 +118,8 @@ if [ "$MODE" = new ]; then
 fi
 
 cd "$WEB_DIR"
+# The site keeps "no such vanity" on disk for ten minutes, which would outlive the seeding above.
+rm -rf .next/cache/fetch-cache
 nohup bunx next dev -p "$WEB_PORT" > "$STACK_DIR/web.log" 2>&1 &
 remember web $!
 wait_for web "$WEB_URL/api/auth/session"

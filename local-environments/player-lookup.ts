@@ -3,29 +3,33 @@ import { type FakeUser } from "./fake-users"
 
 export type Player = Omit<FakeUser, "key" | "destiny"> & { destiny: FakeUser["destiny"][] }
 
+/** A vanity name and the Destiny profile whose page it opens. */
+export type Vanity = { name: string; destinyMembershipId: string }
+
 export class PlayerLookup {
     constructor(private readonly apiKey: string) {}
 
-    async find(input: string): Promise<Player> {
-        const id = await this.id(input.trim())
-        return /^4611686\d{12}$/.test(id) ? this.byDestinyId(id) : this.byBungieId(id)
+    async find(input: string): Promise<{ player: Player; vanity?: Vanity }> {
+        const { id, vanity } = await this.id(input.trim())
+        const player = /^4611686\d{12}$/.test(id) ? await this.byDestinyId(id) : await this.byBungieId(id)
+        return { player, vanity: vanity ? { name: vanity, destinyMembershipId: id } : undefined }
     }
 
-    private async id(input: string): Promise<string> {
-        if (/^\d+$/.test(input)) return input
+    private async id(input: string): Promise<{ id: string; vanity?: string }> {
+        if (/^\d+$/.test(input)) return { id: input }
         const url = URL.parse(input.includes("://") ? input : `https://${input}`)
         if (!url || !/(^|\.)raidhub\.io$/.test(url.hostname)) {
             throw new Error("Paste a Bungie membership id, a Destiny profile id or a raidhub.io profile URL.")
         }
         const [first, second] = url.pathname.split("/").filter(Boolean)
-        if (first === "profile" && second && /^\d+$/.test(second)) return second
+        if (first === "profile" && second && /^\d+$/.test(second)) return { id: second }
         const vanity = first === "user" ? second : first
         if (!vanity || !/^[a-zA-Z0-9]+$/.test(vanity)) throw new Error("That URL is not a player profile.")
         // Vanity names live only in production's database, so ask the public page.
         const page = await (await fetch(`https://raidhub.io/user/${vanity}`)).text()
         const found = page.match(/destinyMembershipId\\?":\\?"(\d+)/)?.[1]
         if (!found) throw new Error(`raidhub.io has no player at /${vanity}.`)
-        return found
+        return { id: found, vanity: vanity.toLowerCase() }
     }
 
     private async byDestinyId(id: string): Promise<Player> {

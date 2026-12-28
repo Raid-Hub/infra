@@ -90,7 +90,6 @@
       Approve the migrate job of the host workflow run for the merge that added them.
   when:
     - ansible_check_mode
-    - migrations_postgres_pending_fails
     - >-
       migrations_postgres_status.skipped | default(false)
       or (migrations_postgres_status.stdout ~ migrations_postgres_status.stderr) is search('Pending')

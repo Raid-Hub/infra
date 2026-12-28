@@ -6,5 +6,3 @@ migrations_postgres_command: /usr/local/bin/raidhub-migrate-postgres
 migrations_postgres_dsn: host=/var/run/postgresql dbname=raidhub user=postgres
 # Apply pending Postgres migrations. Only the gated migrate job in host.yml sets this.
 migrations_postgres_apply: false
-# Fail a check run while a Postgres migration is pending. host.yml turns this off on a push, where the pending migration is still waiting for approval.
-migrations_postgres_pending_fails: true

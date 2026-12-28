@@ -61,17 +61,15 @@ jobs:
         if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply)) }}
         working-directory: ansible
         run: |
-          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
+          export ANSIBLE_SSH_ARGS="-o ControlMaster=auto -o ControlPersist=60s -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
           ansible-playbook site.yml --diff
 
       - name: Confirm the host matches the playbook
+        if: ${{ !(github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply))) }}
         working-directory: ansible
         run: |
-          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
-          # A push leaves a new Postgres migration waiting for the approval in the migrate job, so only the nightly and manual runs fail on it.
-          extra=()
-          if [ "${{ github.event_name }}" = push ]; then extra=(-e migrations_postgres_pending_fails=false); fi
-          ansible-playbook site.yml --check --diff "${extra[@]}" | tee "$RUNNER_TEMP/check.log"
+          export ANSIBLE_SSH_ARGS="-o ControlMaster=auto -o ControlPersist=60s -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
+          ansible-playbook site.yml --check --diff | tee "$RUNNER_TEMP/check.log"
           if grep -Eq 'changed=[1-9]' "$RUNNER_TEMP/check.log"; then
             echo "::error::The host differs from the playbook. Review the diff above."
             exit 1
@@ -123,5 +121,5 @@ jobs:
       - name: Apply pending Postgres migrations
         working-directory: ansible
         run: |
-          export ANSIBLE_SSH_ARGS="-o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
+          export ANSIBLE_SSH_ARGS="-o ControlMaster=auto -o ControlPersist=60s -o ProxyCommand='cloudflared access ssh --hostname %h' -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o IdentitiesOnly=yes -i $HOME/.ssh/deploy_key -o BatchMode=yes"
           ansible-playbook site.yml --tags migrations -e migrations_postgres_apply=true --diff

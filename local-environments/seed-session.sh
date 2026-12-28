@@ -18,6 +18,7 @@ token="$(uuidgen | tr '[:upper:]' '[:lower:]')"
 {
   echo "INSERT OR IGNORE INTO bungie_user (bungie_membership_id, name, updated_at) VALUES ('$bungie_id', 'local-$bungie_id', $now);"
   echo "INSERT OR IGNORE INTO account (id, bungie_membership_id, type, provider, provider_account_id, access_token, expires_at, refresh_token, refresh_expires_at) VALUES ('local-$bungie_id', '$bungie_id', 'oauth', 'bungie', '$bungie_id', 'local-not-a-real-token', 1, 'local-not-a-real-token', 1);"
+  echo "UPDATE account SET expires_at = strftime('%s', 'now', '+30 days'), refresh_expires_at = strftime('%s', 'now', '+30 days') WHERE id = 'local-$bungie_id' AND access_token = 'local-not-a-real-token';"
   for spec in "$@"; do
     IFS=: read -r id type primary <<<"$spec"
     echo "INSERT INTO destiny_profile (destiny_membership_id, destiny_membership_type, bungie_membership_id, is_primary, updated_at) VALUES ('$id', $type, '$bungie_id', $([ -n "$primary" ] && echo 1 || echo 0), $now) ON CONFLICT(destiny_membership_id) DO UPDATE SET bungie_membership_id = excluded.bungie_membership_id;"

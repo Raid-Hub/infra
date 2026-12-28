@@ -1,0 +1,15 @@
+[Unit]
+Description=RaidHub iris, copies instance changes from Postgres to ClickHouse
+After=network.target postgresql.service clickhouse-server.service
+# The first Services release that includes iris starts it. Until then this unit does nothing.
+ConditionPathExists=/RaidHub/bin/iris
+
+[Service]
+Environment=ENV_PATH=/RaidHub/.env
+ExecStart=/RaidHub/bin/iris
+SyslogIdentifier=iris
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

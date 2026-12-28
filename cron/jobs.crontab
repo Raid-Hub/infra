@@ -79,10 +79,10 @@ STDERR=/var/log/raidhub/cron.err
 30 5,13,19,23 * * * flock -n /tmp/cheat-detection.lock -c "cheat-detection"
 
 # ============================================================================
-# Known Bots
+# Taxis
 # ============================================================================
 
-# Recount the team size of runs for accounts approved or rejected as bots since the last recount
+# Recount the team size of runs for accounts approved or rejected as taxis since the last recount
 # id: recount-team-size
 */15 * * * * flock -n /tmp/recount-team-size.lock -c "recount-team-size -apply"
 

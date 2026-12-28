@@ -5,6 +5,7 @@ import { exportJWK, generateKeyPair } from "jose"
 import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { MigrationService } from "./src/db/MigrationService"
 import { ClientService } from "./src/oauth/ClientService"
+import { SessionService } from "./src/sessions/SessionService"
 import { WorkerBootstrap } from "./src/WorkerBootstrap"
 
 const stateDir = process.env.AUTH_STATE_DIR!
@@ -24,8 +25,7 @@ if (!existsSync(secretsFile)) {
         JSON.stringify({
             jwk: await exportJWK(privateKey),
             tokenKey: btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))),
-            state: crypto.randomUUID(),
-            session: crypto.randomUUID()
+            state: crypto.randomUUID()
         }),
         { mode: 0o600 }
     )
@@ -73,7 +73,8 @@ const app = await WorkerBootstrap.build(
         BUNGIE_API_KEY: "local-fake",
         BUNGIE_TOKEN_KEY: secrets.tokenKey,
         STATE_SECRET: secrets.state,
-        SESSION_SECRET: secrets.session
+        // New on every start, so a sign-in left over from before a restart is not silently reused.
+        SESSION_SECRET: crypto.randomUUID()
     },
     db
 )
@@ -84,9 +85,13 @@ Bun.serve({
     async fetch(req) {
         const res = await app.fetch(req)
         const location = res.headers.get("location")
-        if (!location?.startsWith("https://www.bungie.net/")) return res
+        const toBungie = location?.startsWith("https://www.bungie.net/")
+        const toWebsite = location?.startsWith(webRedirect)
+        if (!toBungie && !toWebsite) return res
         const headers = new Headers(res.headers)
-        headers.set("location", location.replace("https://www.bungie.net", fakeBungie))
+        if (toBungie) headers.set("location", location!.replace("https://www.bungie.net", fakeBungie))
+        // Forget who signed in once the website has its code, so the next sign-in offers the choice again.
+        if (toWebsite) headers.append("set-cookie", `${SessionService.cookieName}=; Path=/; Max-Age=0; Secure; HttpOnly`)
         return new Response(res.body, { status: res.status, headers })
     }
 })

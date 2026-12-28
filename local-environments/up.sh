@@ -95,6 +95,10 @@ if [ "$MODE" = new ]; then
     (cd "$AUTH_DIR" && bun install --frozen-lockfile >/dev/null)
     cp "$HERE/auth-local.ts" "$AUTH_DIR/.auth-local.ts"
 
+    # A real key lets the sign-in page look up any player that is pasted into it.
+    LOOKUP_KEY="$(sed -n 's/^BUNGIE_API_KEY=//p' "$WEB_DIR/.env.local" | tr -d '"')"
+    [ "$LOOKUP_KEY" != local-fake ] || LOOKUP_KEY=""
+    BUNGIE_API_KEY="$LOOKUP_KEY" WEBAPP_DIR="$WEB_DIR" \
     BUNGIE_REDIRECT_URI="$AUTH_URL/callback" FAKE_BUNGIE_PORT="$FAKE_BUNGIE_PORT" \
         nohup bun "$HERE/fake-bungie.ts" > "$STACK_DIR/fake-bungie.log" 2>&1 &
     remember fake-bungie $!

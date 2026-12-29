@@ -150,9 +150,11 @@ jobs:
           tools/schema/schema_compare.py check clickhouse --expected-cmd "$ch_expected" --live-cmd "$ch_live"
           docker exec live-pg psql -U dev -d raidhub -v ON_ERROR_STOP=1 -c 'ALTER TABLE core.player ADD COLUMN hand_added integer' -c 'CREATE INDEX hand_idx ON core.player (hand_added)' -c 'CREATE TABLE core.hand_made (id integer)'
           docker exec live-ch clickhouse-client -q 'CREATE TABLE default.hand_made (x UInt8) ENGINE = Memory'
-          ! tools/schema/schema_compare.py check postgres --expected-cmd "$pg_expected" --live-cmd "$pg_live" | tee pg-diff.txt
+          tools/schema/schema_compare.py check postgres --expected-cmd "$pg_expected" --live-cmd "$pg_live" > pg-diff.txt && exit 1
+          cat pg-diff.txt
           grep -q 'core.player.hand_added' pg-diff.txt
           grep -q 'idx core.hand_idx' pg-diff.txt
           grep -q 'rel core.hand_made' pg-diff.txt
-          ! tools/schema/schema_compare.py check clickhouse --expected-cmd "$ch_expected" --live-cmd "$ch_live" | tee ch-diff.txt
+          tools/schema/schema_compare.py check clickhouse --expected-cmd "$ch_expected" --live-cmd "$ch_live" > ch-diff.txt && exit 1
+          cat ch-diff.txt
           grep -q 'tbl hand_made' ch-diff.txt

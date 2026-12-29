@@ -1,11 +1,18 @@
 -- +goose Up
--- Master raid surge/modifier set for each reset window.
--- Game-wide schedule metadata, joined to a PGCR by timestamp like definitions.season.
--- PGCRs do not store these surges, so API lookups join a PGCR timestamp to the containing interval.
+-- Master raid surge/modifier set for each Master raid, for each time range where that set held.
+-- Surges can change mid-week, so a range is not tied to a reset window (Services#173).
+-- One row per (raid, range): activity_id is the RaidHub raid (definitions.activity_definition.id);
+-- the collector maps Bungie's milestone activity hash to it through definitions.activity_version.
+-- PGCRs do not store these surges, so API lookups match a PGCR's raid and timestamp to the containing range.
 -- Idempotent because CI re-applies migrations after adopting a database that already has the schema.
 -- Do not backfill rows here.
 
+-- btree_gist lets the exclusion constraint combine activity_id equality with range overlap.
+-- It is a trusted extension (PostgreSQL 13+), so a role with CREATE on the database can install it.
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
 CREATE TABLE IF NOT EXISTS "definitions"."master_raid_surge" (
+    "activity_id" INTEGER NOT NULL,
     "starts_at" TIMESTAMPTZ NOT NULL,
     "ends_at" TIMESTAMPTZ NOT NULL,
     "modifier_hashes" BIGINT[] NOT NULL,
@@ -13,18 +20,23 @@ CREATE TABLE IF NOT EXISTS "definitions"."master_raid_surge" (
     "confidence" TEXT NOT NULL,
     "collected_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     "notes" TEXT,
-    CONSTRAINT "master_raid_surge_pkey" PRIMARY KEY ("starts_at"),
+    CONSTRAINT "master_raid_surge_pkey" PRIMARY KEY ("activity_id", "starts_at"),
+    CONSTRAINT "master_raid_surge_activity_id_fkey" FOREIGN KEY ("activity_id")
+        REFERENCES "definitions"."activity_definition"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "master_raid_surge_window_chk" CHECK ("ends_at" > "starts_at"),
     CONSTRAINT "master_raid_surge_source_chk" CHECK (char_length("source") >= 1),
     CONSTRAINT "master_raid_surge_confidence_chk" CHECK ("confidence" IN ('high', 'medium', 'low')),
-    CONSTRAINT "master_raid_surge_hashes_chk" CHECK (array_position("modifier_hashes", NULL) IS NULL)
+    CONSTRAINT "master_raid_surge_hashes_chk" CHECK (array_position("modifier_hashes", NULL) IS NULL),
+    -- Ranges for the same raid can never overlap. Ranges are half-open: [starts_at, ends_at).
+    -- The GiST index behind this constraint also serves the PGCR lookup
+    -- (activity_id = $1 AND tstzrange(starts_at, ends_at, '[)') @> $2).
+    CONSTRAINT "master_raid_surge_no_overlap" EXCLUDE USING gist (
+        "activity_id" WITH =,
+        tstzrange("starts_at", "ends_at", '[)') WITH &&
+    )
 );
 
--- PGCR lookup is starts_at <= t AND t < ends_at. The primary key covers the opening bound;
--- ends_at is unique so each interval has one close, and that index covers the exclusive end.
-CREATE UNIQUE INDEX IF NOT EXISTS "master_raid_surge_ends_at_key" ON "definitions"."master_raid_surge" ("ends_at");
-
--- Services writes this table as raidhub_user (collector upserts and backfill) and readonly may read it.
+-- Services writes this table as raidhub_user (collector and backfill) and readonly may read it.
 -- Schema default privileges already cover tables created by the migrating role; these grants cover
 -- databases where they do not. The roles exist on production but not in every development database,
 -- so each grant is conditional.
@@ -42,4 +54,5 @@ $$;
 -- +goose StatementEnd
 
 -- +goose Down
+-- Leaves btree_gist installed; other objects may depend on it.
 DROP TABLE IF EXISTS "definitions"."master_raid_surge";

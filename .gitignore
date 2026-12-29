@@ -5,3 +5,4 @@ crash.log
 *.tfvars
 *.retry
 .ansible/
+__pycache__/

@@ -1,0 +1,14 @@
+name: Install goose
+description: Installs the pinned goose release, the same one Ansible puts on the host
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GOOSE_URL: https://github.com/pressly/goose/releases/download/v3.30.2/goose_linux_x86_64
+        GOOSE_SHA256: 82d5818c1f33a28396822ce6bbaa18d05ee1c4591ed4b2257a2395743f2d12b5
+      run: |
+        curl -fsSL -o goose "$GOOSE_URL"
+        echo "$GOOSE_SHA256  goose" | sha256sum -c -
+        sudo install goose /usr/local/bin/goose
+        rm goose

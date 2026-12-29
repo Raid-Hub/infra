@@ -18,3 +18,11 @@ Migration 008 creates a refreshable materialized view, which ClickHouse 24.7 tre
 On production, ClickHouse migrations are applied by the `host` workflow: a merge to main that touches `datastores/clickhouse/migrations` runs the `migrations` role, which installs the pinned goose, copies the migrations to the host and runs `goose up`. The nightly check fails if any ClickHouse migration is pending.
 
 Postgres migrations are applied by the `migrate` job of the same workflow. A merge to main runs the playbook, which copies `postgres/migrations` to the host and installs `/usr/local/bin/raidhub-migrate-postgres`, goose pointed at the local database as the `postgres` user over the socket, so CI holds no database credentials. When `goose status` shows a pending migration, the `migrate` job waits for a required reviewer on the `prod-migrations` GitHub environment and then runs `goose up`. Rejecting the approval fails the run and changes nothing. The nightly check fails while a Postgres migration is pending.
+
+The `schema-check` workflow runs nightly and fails when production's Postgres or ClickHouse catalog differs from what the migrations produce, which includes a merged migration that has not been applied. To run the same comparison by hand, build throwaway databases with `tools/schema/fresh-databases.sh start` and point `tools/schema/schema_compare.py check postgres` at them and at the database to check:
+
+    tools/schema/schema_compare.py check postgres \
+      --expected-cmd "docker exec -i rh-schema-pg psql -U dev -d raidhub -X -Atq -v ON_ERROR_STOP=1" \
+      --live-cmd "psql -X -Atq -v ON_ERROR_STOP=1 \"$POSTGRES_URL\""
+
+`tools/schema/fresh-databases.sh stop` removes the containers. The ClickHouse comparison covers table names, engines and column types, not table definitions.

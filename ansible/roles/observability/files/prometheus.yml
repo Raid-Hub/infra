@@ -23,6 +23,11 @@ scrape_configs:
       - targets:
         - "localhost:8083"
 
+  - job_name: "iris"
+    static_configs:
+      - targets:
+        - "localhost:8084"
+
   - job_name: "rabbit"
     scrape_interval: 10s
     metrics_path: /metrics/per-object

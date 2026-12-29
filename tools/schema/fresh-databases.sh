@@ -3,8 +3,7 @@
 # schema_compare.py has what the migrations produce to compare against. Nothing is mounted
 # writable and the containers remove themselves on stop.
 #
-#   fresh-databases.sh start   builds both from the migrations (POSTGRES_UP_TO=N stops Postgres at version N,
-#                              SCHEMA_ENGINES="postgres" starts only that one)
+#   fresh-databases.sh start   builds both from the migrations
 #   fresh-databases.sh stop
 #
 # GOOSE, SCHEMA_PG_PORT, SCHEMA_CH_PORT, SCHEMA_PG_NAME and SCHEMA_CH_NAME override the defaults.
@@ -19,23 +18,13 @@ ch_port="${SCHEMA_CH_PORT:-19061}"
 pg_image="${SCHEMA_PG_IMAGE:-postgres:13}"
 ch_image="${SCHEMA_CH_IMAGE:-clickhouse/clickhouse-server:24.7.4}"
 
-engines="${SCHEMA_ENGINES:-postgres clickhouse}"
-
-wants() {
-  [[ " $engines " == *" $1 "* ]]
-}
-
 # The postgres image runs its init scripts on a socket-only server and then restarts, so readiness is probed over TCP.
 start_postgres() {
   docker run -d --rm --name "$pg_name" -e POSTGRES_USER=dev -e POSTGRES_PASSWORD=password -e POSTGRES_DB=raidhub \
     -p "127.0.0.1:$pg_port:5432" -v "$root/datastores/postgres/init:/docker-entrypoint-initdb.d:ro" "$pg_image" >/dev/null
   until docker exec -e PGPASSWORD=password "$pg_name" psql -h 127.0.0.1 -U dev -d raidhub -Atqc 'select 1' >/dev/null 2>&1; do sleep 2; done
   local pg_dsn="postgres://dev:password@127.0.0.1:$pg_port/raidhub?sslmode=disable"
-  if [ -n "${POSTGRES_UP_TO:-}" ]; then
-    "$goose" -dir "$root/datastores/postgres/migrations" postgres "$pg_dsn" up-to "$POSTGRES_UP_TO"
-  else
-    "$goose" -dir "$root/datastores/postgres/migrations" postgres "$pg_dsn" up
-  fi
+  "$goose" -dir "$root/datastores/postgres/migrations" postgres "$pg_dsn" up
 }
 
 start_clickhouse() {
@@ -47,8 +36,8 @@ start_clickhouse() {
 }
 
 start() {
-  ! wants postgres || start_postgres
-  ! wants clickhouse || start_clickhouse
+  start_postgres
+  start_clickhouse
 }
 
 stop() {

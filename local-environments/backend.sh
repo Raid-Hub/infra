@@ -21,22 +21,33 @@ SERVICES_DIR="${RAIDHUB_SERVICES_DIR:-$ROOT_DIR/Services}"
 WEB_DIR="${RAIDHUB_WEB_DIR:-$ROOT_DIR/Web-App}"
 # The local environment gets its own Postgres (own compose project, own port) because the API and
 # Services test suites run against the shared one on 5432 and delete rows from it.
-LOCAL_PG_PROJECT="raidhub-local"
-LOCAL_PG_PORT=5433
+LOCAL_PG_PROJECT="raidhub-site"
+LOCAL_PG_PORT=5434
 S3_CONTAINER="raidhub-local-r2"
 S3_PORT=4566
 # A dedicated port (not the shared default 8000) so other sessions' `bun dev` or test runs do not
 # collide with, or kill, this API.
 API_PORT="${RAIDHUB_LOCAL_API_PORT:-8100}"
-API_METRICS_PORT=8182
+API_METRICS_PORT="${RAIDHUB_LOCAL_API_METRICS_PORT:-8182}"
 
 docker info >/dev/null 2>&1 || { echo "Docker is not running (open -a Docker)"; exit 1; }
 [ -d "$API_REPO/.git" ] || { echo "Missing API checkout at $API_REPO"; exit 1; }
 
-"$INFRA_DIR/dev-stack/up.sh"
+command -v goose >/dev/null || { echo "goose is not installed (brew install goose)"; exit 1; }
+
+# Only the services the API shares with the test stack; its Postgres on 5432 belongs to the test suites.
+# --no-recreate keeps containers another checkout created from being restarted under whoever is using them.
+STACK=(docker compose -f "$INFRA_DIR/dev-stack/compose.yml")
+"${STACK[@]}" up -d --no-recreate clickhouse prometheus
+"${STACK[@]}" up -d --no-recreate rabbitmq || echo "rabbitmq not started (port 5672 in use?)"
+for _ in $(seq 1 30); do
+    curl -fsS "http://localhost:8123/ping" 2>/dev/null | grep -q Ok && break
+    sleep 2
+done
+goose -dir "$INFRA_DIR/datastores/clickhouse/migrations" clickhouse "clickhouse://default:@localhost:9000/default?allow_experimental_refreshable_materialized_view=1" up
 
 LOCAL_PG=(docker compose -f "$INFRA_DIR/dev-stack/compose.yml" -p "$LOCAL_PG_PROJECT")
-POSTGRES_PORT="$LOCAL_PG_PORT" "${LOCAL_PG[@]}" up -d postgres
+POSTGRES_PORT="$LOCAL_PG_PORT" "${LOCAL_PG[@]}" up -d --no-recreate postgres
 for _ in $(seq 1 30); do
     "${LOCAL_PG[@]}" exec -T postgres pg_isready -U dev -d raidhub >/dev/null 2>&1 && break
     sleep 2
@@ -46,7 +57,7 @@ goose -dir "$INFRA_DIR/datastores/postgres/migrations" postgres \
 (
     cd "$SERVICES_DIR"
     make env
-    POSTGRES_PORT="$LOCAL_PG_PORT" SEEDS_DIR="$INFRA_DIR/datastores/postgres/seeds" make seed
+    POSTGRES_PORT="$LOCAL_PG_PORT" RAIDHUB_INFRA_DIR="$INFRA_DIR" make seed
 )
 
 git -C "$API_REPO" fetch origin main -q
@@ -69,9 +80,11 @@ set_env() {
         printf '%s=%s\n' "$1" "$2" >> .env
     fi
 }
-# The API's /status reads a queue named pgcr_blocked that current Services no longer declares (Raid-Hub/API#188).
-curl -s -u "$(compose_env rabbitmq RABBITMQ_DEFAULT_USER):$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)" -X PUT -H 'content-type: application/json' \
-    -d '{"durable":true}' -o /dev/null "http://localhost:15672/api/queues/%2F/pgcr_blocked" || true
+# The API's /status reads queues that current Services no longer declares (Raid-Hub/API#188).
+for queue in pgcr_blocked pgcr_blocked_retry; do
+    curl -s -u "$(compose_env rabbitmq RABBITMQ_DEFAULT_USER):$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)" -X PUT -H 'content-type: application/json' \
+        -d '{"durable":true}' -o /dev/null "http://localhost:15672/api/queues/%2F/$queue" || true
+done
 PG_PASSWORD="$("${LOCAL_PG[@]}" exec -T postgres printenv POSTGRES_PASSWORD)"
 RABBIT_USER="$(compose_env rabbitmq RABBITMQ_DEFAULT_USER)"
 RABBIT_PASSWORD="$(compose_env rabbitmq RABBITMQ_DEFAULT_PASS)"
@@ -112,7 +125,7 @@ if ! docker ps --format '{{.Names}}' | grep -qx "$S3_CONTAINER"; then
 fi
 
 if [ ! -f api-keys.json ]; then
-    printf '[{"description":"local dev key","origin":"*","key":"%s"}]\n' "$(uuidgen | tr 'A-Z' 'a-z')" > api-keys.json
+    printf '[{"description":"local dev key","origin":"*","key":"%s"}]\n' "$(uuidgen | tr '[:upper:]' '[:lower:]')" > api-keys.json
 fi
 KEY="$(sed -n 's/.*"key": *"\([^"]*\)".*/\1/p' api-keys.json | head -1)"
 

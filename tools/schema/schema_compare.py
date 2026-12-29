@@ -3,7 +3,7 @@
 
 Both sides run the same inventory query through a command of the caller's choosing (docker exec
 against a throwaway database, ssh to the production host, a local psql), so the nightly check,
-the migrate gate and a developer's laptop all go through this one implementation.
+CI and a developer's laptop all go through this one implementation.
 """
 import argparse
 import shlex

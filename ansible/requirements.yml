@@ -1,3 +1,8 @@
+# Installed from Git because galaxy.ansible.com has been unavailable since 2026-12-26.
 collections:
-  - name: ansible.posix
-  - name: community.rabbitmq
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: "2.2.2"
+  - name: https://github.com/ansible-collections/community.rabbitmq.git
+    type: git
+    version: "1.7.0"

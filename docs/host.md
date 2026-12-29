@@ -6,7 +6,7 @@ What runs on the production host, where it lives, and how it is managed. It cont
 
 Everything is a systemd service or a package service; nothing runs in Docker on the host.
 
-The application services run from `/RaidHub`: atlas, hermes and zeus (Go binaries in `/RaidHub/bin`, built from the Services repo), the API (`/RaidHub/API-env/api`, with a second copy `api2` beside it) and the Discord bot (a Python app under `/RaidHub/raidhub-discord`). `cloudflared` carries all inbound traffic through the Cloudflare tunnel.
+The application services run from `/RaidHub`: atlas, hermes, iris and zeus (Go binaries in `/RaidHub/bin`, built from the Services repo), the API (`/RaidHub/API-env/api`, with a second copy `api2` beside it) and the Discord bot (a Python app under `/RaidHub/raidhub-discord`). `cloudflared` carries all inbound traffic through the Cloudflare tunnel.
 
 The datastores are Postgres 13.16, ClickHouse 24.7.4, Redis 6.0 and RabbitMQ 3.13, all from system packages. Postgres keeps extra tablespaces and ClickHouse keeps its data under `/RaidHub` on the large data mount. Prometheus runs from a hand-installed binary under its own unit and Promtail ships journald and cron logs; both push to Grafana Cloud. Loki and Grafana do not run on the host.
 
@@ -14,7 +14,7 @@ Scheduled work is root's crontab, installed from `cron/jobs.crontab`; its jobs c
 
 ## What is managed from this repository
 
-The Ansible playbook in `ansible/` (applied on every merge to main and checked nightly) manages: the `/RaidHub` mount, permissions of the environment files, RabbitMQ, the firewall, Postgres role logins, SSH access, certbot, the ClickHouse profile, the cron schedule, and the Prometheus and Promtail configs. Database schemas come from `datastores/` and are applied with goose: ClickHouse by the playbook, Postgres by the approval-gated `migrate` job, and a nightly `schema-check` run fails when production's schema differs from the migrations. Everything under `terraform/` describes the Cloudflare side.
+The Ansible playbook in `ansible/` (applied on every merge to main and checked nightly) manages: the `/RaidHub` mount, permissions of the environment files, RabbitMQ, the firewall, Postgres role logins, SSH access, certbot, the ClickHouse profile, the cron schedule, the iris unit, and the Prometheus and Promtail configs. Database schemas come from `datastores/` and are applied with goose, and a nightly `schema-check` run fails when production's schema differs from the migrations. Everything under `terraform/` describes the Cloudflare side.
 
 ## What is not managed here yet
 

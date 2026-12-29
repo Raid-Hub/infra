@@ -13,7 +13,9 @@ set -e
 
 # Load .env file if it exists to get GRAFANA_PORT
 if [ -f .env ]; then
-    export $(grep -v '^#' .env | xargs)
+    while IFS= read -r line; do
+        if [ -n "$line" ]; then declare -x "$line"; fi
+    done < <(grep -v '^#' .env)
 fi
 
 GRAFANA_PORT="${GRAFANA_PORT:-3000}"
@@ -75,9 +77,6 @@ for uid in $DASHBOARD_UIDS; do
     
     # Get dashboard title for filename
     TITLE=$(echo "$DASHBOARD_JSON" | jq -r '.title // "dashboard"' | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g' | sed 's/--*/-/g')
-    
-    # Get dashboard UID from the response
-    DASHBOARD_UID=$(echo "$DASHBOARD_JSON" | jq -r '.uid // empty')
     
     # Save to file (use UID as filename if title is empty)
     if [ -z "$TITLE" ] || [ "$TITLE" == "null" ]; then

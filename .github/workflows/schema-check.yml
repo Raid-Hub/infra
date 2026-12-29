@@ -29,16 +29,7 @@ jobs:
       - name: Build empty databases from the migrations
         run: tools/schema/fresh-databases.sh start
 
-      - name: No Postgres migration is pending on the host
-        run: |
-          ssh ssh.raidhub.io bash -s -- pending < tools/schema/host-migrate.sh | tee pending.txt
-          if grep -qx 'pending=true' pending.txt; then
-            echo "::error::A Postgres migration is merged but not applied. Approve the prod-migrations job of the host run."
-            exit 1
-          fi
-
       - name: Production Postgres equals the migrations
-        if: ${{ !cancelled() }}
         run: |
           tools/schema/schema_compare.py check postgres \
             --expected-cmd "docker exec -i rh-schema-pg psql -U dev -d raidhub -X -Atq -v ON_ERROR_STOP=1" \

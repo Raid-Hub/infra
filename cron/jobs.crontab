@@ -89,3 +89,11 @@ STDERR=/var/log/raidhub/cron.err
 # Propose accounts that look like taxis, for review on /admin/taxis, daily at 8:20 AM UTC
 # id: find-taxis
 20 8 * * * flock -n /tmp/find-taxis.lock -c "find-taxis -apply"
+
+# ============================================================================
+# ClickHouse Copy
+# ============================================================================
+
+# Compare the newest runs, a little over a week of them, with their ClickHouse copies and queue any that differ. Daily at 3:15 AM UTC
+# id: check-clickhouse
+15 3 * * * flock -n /tmp/check-clickhouse.lock -c "check-clickhouse -last 300000 -apply"

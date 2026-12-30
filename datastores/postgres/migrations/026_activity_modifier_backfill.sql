@@ -74,6 +74,28 @@ JOIN "definitions"."activity_definition" a ON a.id IN (9, 10, 11, 12, 13)
 WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
 ON CONFLICT DO NOTHING;
 
+-- Season of Heresy: Strand all season; Arc and Void alternate weekly. Only dated weeks before May, where the order is unclear.
+INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
+SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes
+FROM (VALUES
+    ('2025-03-04 17:00+00', '2025-03-11 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2025-03-25 17:00+00', '2025-04-01 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2025-04-29 17:00+00', '2025-05-06 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2025-05-06 17:00+00', '2025-05-13 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2025-05-13 17:00+00', '2025-05-20 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2025-05-20 17:00+00', '2025-05-27 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2025-05-27 17:00+00', '2025-06-03 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2025-06-03 17:00+00', '2025-06-10 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2025-06-10 17:00+00', '2025-06-17 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2025-06-17 17:00+00', '2025-06-24 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2025-06-24 17:00+00', '2025-07-01 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2025-07-01 17:00+00', '2025-07-08 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2025-07-08 17:00+00', '2025-07-15 17:00+00', '{3196075844,3810297122}'::bigint[]) -- Void + Strand
+) AS w(starts_at, ends_at, hashes)
+JOIN "definitions"."activity_definition" a ON a.id IN (9, 10, 11, 12, 13, 14)
+WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
+ON CONFLICT DO NOTHING;
+
 -- Edge of Fate onwards.
 INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
 SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes

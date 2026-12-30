@@ -573,14 +573,14 @@
           {
             "id": 27,
             "short_name": "Reclamation",
-            "long_name": "Season: Reclamation",
+            "long_name": "The Edge of Fate",
             "dlc": "The Edge of Fate",
             "start_date": "2025-07-15T17:00:00Z"
           },
           {
             "id": 28,
             "short_name": "Lawless",
-            "long_name": "Season: Lawless",
+            "long_name": "Renegades",
             "dlc": "Renegades",
             "start_date": "2025-12-02T17:00:00Z"
           },

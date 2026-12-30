@@ -89,3 +89,11 @@ STDERR=/var/log/raidhub/cron.err
 # Propose accounts that look like taxis, for review on /admin/taxis, daily at 8:20 AM UTC
 # id: find-taxis
 20 8 * * * flock -n /tmp/find-taxis.lock -c "find-taxis -apply"
+
+# ============================================================================
+# Activity Modifiers
+# ============================================================================
+
+# Record which surges each Master raid has, hourly
+# id: collect-activity-modifiers
+3 * * * * flock -n /tmp/collect-activity-modifiers.lock -c "collect-activity-modifiers"

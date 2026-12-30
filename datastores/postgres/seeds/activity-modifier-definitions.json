@@ -1,0 +1,28 @@
+{
+  "steps": [
+    {
+      "step": 1,
+      "tables": {
+        "activity_modifier_definition": [
+          {"hash": 40182179, "name": "Champion Foes", "description": "You will face [Disruption] Overload and [Stagger] Unstoppable Champions.", "icon_path": "/common/destiny2_content/icons/168464ee469b5ba09149e84cb39d334e.png"},
+          {"hash": 68890788, "name": "Air Superiority", "description": "Flying units do increased damage.", "icon_path": "/common/destiny2_content/icons/130884e49896d0d2a5a5827d4c53048b.png"},
+          {"hash": 197794292, "name": "Champion Foes", "description": "You will face [Shield-Piercing] Barrier and [Disruption] Overload Champions.", "icon_path": "/common/destiny2_content/icons/b7963b805843bcdaf21afaed5d11d387.png"},
+          {"hash": 426976067, "name": "Solar Surge", "description": "Bonus to outgoing Solar damage.", "icon_path": "/common/destiny2_content/icons/1f27bdc178bf645944119d6481f33656.png"},
+          {"hash": 1879148438, "name": "Prestige: Gladiator", "description": "Melee kills buff weapon damage, and weapon kills buff melee damage.", "icon_path": "/common/destiny2_content/icons/b64775aa58042a552290420157a84eae.png"},
+          {"hash": 1913890629, "name": "Prestige: Arsenal", "description": "Weapons have no reserve ammo. Emptying the clip of a weapon refills the clips of your holstered weapons.", "icon_path": "/common/destiny2_content/icons/68f06a8290bf6ad3fec1e25c893ac6e3.png"},
+          {"hash": 1990363418, "name": "Champion Foes", "description": "You will face [Shield-Piercing] Barrier and [Disruption] Overload Champions. Visit the Character or Mod Customization screen to view your active anti-Champion perks.", "icon_path": "/common/destiny2_content/icons/b7963b805843bcdaf21afaed5d11d387.png"},
+          {"hash": 2006149364, "name": "Champion Foes", "description": "You will face [Shield-Piercing] Barrier, [Disruption] Overload, and [Stagger] Unstoppable Champions. Visit the Character or Mod Customization screen to view your active anti-Champion perks.", "icon_path": "/common/destiny2_content/icons/70c843c68353be08b99389e2e910cb02.png"},
+          {"hash": 2691200658, "name": "Arc Surge", "description": "Bonus to outgoing Arc damage.", "icon_path": "/common/destiny2_content/icons/226a64add0dbb3919e3f34ae778fd9b8.png"},
+          {"hash": 2751349583, "name": "Match Game", "description": "Enemy shields are highly resistant to all unmatched elemental damage.", "icon_path": "/common/destiny2_content/icons/a57ade7e65268d49a17250fb45616184.png"},
+          {"hash": 3101164718, "name": "Chaff", "description": "Radar is disabled.", "icon_path": "/common/destiny2_content/icons/46fb1f205a75231701886092cb7b59ed.png"},
+          {"hash": 3196075844, "name": "Void Surge", "description": "Bonus to outgoing Void damage.", "icon_path": "/common/destiny2_content/icons/382ae8c952160e4272ffb0b852f55142.png"},
+          {"hash": 3307318061, "name": "Champion Foes", "description": "You will face [Disruption] Overload and [Stagger] Unstoppable Champions. Visit the Character or Mod Customization screen to view your active anti-Champion perks.", "icon_path": "/common/destiny2_content/icons/168464ee469b5ba09149e84cb39d334e.png"},
+          {"hash": 3809788899, "name": "Stasis Surge", "description": "Bonus to outgoing Stasis damage.", "icon_path": "/common/destiny2_content/icons/d542fb1a1171b0270cd83b5aa79f3e0d.png"},
+          {"hash": 3810297122, "name": "Strand Surge", "description": "Bonus to outgoing Strand damage.", "icon_path": "/common/destiny2_content/icons/e8ab8ba72b54125d2750e943ba6c824d.png"},
+          {"hash": 4038464106, "name": "Champion Foes", "description": "You will face [Shield-Piercing] Barrier, [Disruption] Overload, and [Stagger] Unstoppable Champions.", "icon_path": "/common/destiny2_content/icons/70c843c68353be08b99389e2e910cb02.png"},
+          {"hash": 4293009546, "name": "Prism", "description": "Attacks matching the periodically rotating focused element do more damage. Other elemental damage is reduced. Incoming damage is unaffected.", "icon_path": "/common/destiny2_content/icons/7cd52fc7131a02c6b03544df779cb8c6.png"}
+        ]
+      }
+    }
+  ]
+}

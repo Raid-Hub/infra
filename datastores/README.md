@@ -26,3 +26,7 @@ The `schema-check` workflow runs nightly and fails when production's Postgres or
       --live-cmd "psql -X -Atq -v ON_ERROR_STOP=1 \"$POSTGRES_URL\""
 
 `tools/schema/fresh-databases.sh stop` removes the containers. The ClickHouse comparison covers table names, engines and column types, not table definitions.
+
+## Adding a season
+
+`core.instance.season_id` is a stored generated column computed from `definitions.get_season(date_started)`. Add each new season row (migration plus `seeds/default.json`) before or at its start time. If a row is added late or its start date changes, runs already stored keep the old season until they are rewritten. Re-save the affected ID range in throttled batches with `UPDATE core.instance SET date_started = date_started WHERE ...` so the ClickHouse outbox triggers re-copy them. See Web-App#765, where Heresy (season 26) was missing.

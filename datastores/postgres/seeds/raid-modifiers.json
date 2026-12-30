@@ -441,6 +441,7 @@
           {"activity_id": 10, "version_id": 4, "starts_at": "2024-12-03T17:00:00Z", "ends_at": "2024-12-10T17:00:00Z", "modifier_hashes": [2626834038, 2691200658, 3809788899]},
           {"activity_id": 10, "version_id": 4, "starts_at": "2024-12-31T17:00:00Z", "ends_at": "2025-01-07T17:00:00Z", "modifier_hashes": [2626834038, 2691200658, 3809788899]},
           {"activity_id": 10, "version_id": 4, "starts_at": "2025-01-28T17:00:00Z", "ends_at": "2025-02-04T17:00:00Z", "modifier_hashes": [2626834038, 3196075844, 3809788899]},
+          {"activity_id": 10, "version_id": 4, "starts_at": "2025-02-04T17:00:00Z", "ends_at": "2025-02-11T17:00:00Z", "modifier_hashes": [2626834038, 2691200658, 3810297122]},
           {"activity_id": 10, "version_id": 4, "starts_at": "2025-03-04T17:00:00Z", "ends_at": "2025-03-11T17:00:00Z", "modifier_hashes": [2626834038, 2691200658, 3810297122]},
           {"activity_id": 14, "version_id": 4, "starts_at": "2025-02-25T17:00:00Z", "ends_at": "2025-03-04T17:00:00Z", "modifier_hashes": [2626834038, 2691200658, 3196075844]},
           {"activity_id": 14, "version_id": 4, "starts_at": "2025-03-04T17:00:00Z", "ends_at": "2025-03-11T17:00:00Z", "modifier_hashes": [2626834038, 2691200658, 3810297122]},

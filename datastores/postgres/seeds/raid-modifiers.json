@@ -98,6 +98,8 @@
           {"activity_id": 3, "version_id": 3, "starts_at": "2019-05-28T17:00:00Z", "ends_at": "2019-06-04T17:00:00Z", "modifier_hashes": [1913890629, 3704166961]},
           {"activity_id": 2, "version_id": 3, "starts_at": "2019-06-04T17:00:00Z", "ends_at": "2019-06-11T17:00:00Z", "modifier_hashes": [1879148438, 3704166961]},
           {"activity_id": 3, "version_id": 3, "starts_at": "2019-06-04T17:00:00Z", "ends_at": "2019-06-11T17:00:00Z", "modifier_hashes": [1879148438, 3704166961]},
+          {"activity_id": 6, "version_id": 1, "starts_at": "2019-06-04T23:00:00Z", "ends_at": "2019-06-05T23:00:00Z", "modifier_hashes": [1606648887]},
+          {"activity_id": 6, "version_id": 2, "starts_at": "2019-06-04T23:00:00Z", "ends_at": "2019-06-05T23:00:00Z", "modifier_hashes": [1606648887]},
           {"activity_id": 2, "version_id": 3, "starts_at": "2019-06-11T17:00:00Z", "ends_at": "2019-06-18T17:00:00Z", "modifier_hashes": [3704166961, 4293009546]},
           {"activity_id": 3, "version_id": 3, "starts_at": "2019-06-11T17:00:00Z", "ends_at": "2019-06-18T17:00:00Z", "modifier_hashes": [3704166961, 4293009546]},
           {"activity_id": 2, "version_id": 3, "starts_at": "2019-06-18T17:00:00Z", "ends_at": "2019-06-25T17:00:00Z", "modifier_hashes": [1913890629, 3704166961]},

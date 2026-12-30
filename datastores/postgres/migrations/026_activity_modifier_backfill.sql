@@ -15,6 +15,44 @@ WHERE EXISTS (SELECT 1 FROM "definitions"."activity_definition" WHERE id = 9)
   AND EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
 ON CONFLICT DO NOTHING;
 
+-- Season of Defiance: Strand all season (Bungie); Solar and Void alternate weekly.
+INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
+SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes
+FROM (VALUES
+    ('2023-02-28 17:00+00', '2023-03-07 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-03-07 17:00+00', '2023-03-14 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-03-14 17:00+00', '2023-03-21 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-03-21 17:00+00', '2023-03-28 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-03-28 17:00+00', '2023-04-04 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-04-04 17:00+00', '2023-04-11 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-04-11 17:00+00', '2023-04-18 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-04-18 17:00+00', '2023-04-25 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-04-25 17:00+00', '2023-05-02 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-05-02 17:00+00', '2023-05-09 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-05-09 17:00+00', '2023-05-16 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-05-16 17:00+00', '2023-05-23 17:00+00', '{3196075844,3810297122}'::bigint[]) -- Void + Strand
+) AS w(starts_at, ends_at, hashes)
+JOIN "definitions"."activity_definition" a ON a.id IN (9, 10, 11)
+WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
+ON CONFLICT DO NOTHING;
+
+-- Season of Defiance, Root of Nightmares: from the week its Master version opened.
+INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
+SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes
+FROM (VALUES
+    ('2023-03-28 17:00+00', '2023-04-04 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-04-04 17:00+00', '2023-04-11 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-04-11 17:00+00', '2023-04-18 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-04-18 17:00+00', '2023-04-25 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-04-25 17:00+00', '2023-05-02 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-05-02 17:00+00', '2023-05-09 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-05-09 17:00+00', '2023-05-16 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-05-16 17:00+00', '2023-05-23 17:00+00', '{3196075844,3810297122}'::bigint[]) -- Void + Strand
+) AS w(starts_at, ends_at, hashes)
+JOIN "definitions"."activity_definition" a ON a.id IN (12)
+WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
+ON CONFLICT DO NOTHING;
+
 -- Season of the Witch: Strand all season; Void, Arc, Solar weekly.
 INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
 SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes

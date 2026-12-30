@@ -19,18 +19,12 @@ CREATE TABLE IF NOT EXISTS "definitions"."activity_modifier" (
     "starts_at" TIMESTAMPTZ NOT NULL,
     "ends_at" TIMESTAMPTZ NOT NULL,
     "modifier_hashes" BIGINT[] NOT NULL,
-    "source" TEXT NOT NULL,
-    "confidence" TEXT NOT NULL,
-    "collected_at" TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    "notes" TEXT,
     CONSTRAINT "activity_modifier_pkey" PRIMARY KEY ("activity_id", "version_id", "starts_at"),
     CONSTRAINT "activity_modifier_activity_id_fkey" FOREIGN KEY ("activity_id")
         REFERENCES "definitions"."activity_definition"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "activity_modifier_version_id_fkey" FOREIGN KEY ("version_id")
         REFERENCES "definitions"."version_definition"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
     CONSTRAINT "activity_modifier_window_chk" CHECK ("ends_at" > "starts_at"),
-    CONSTRAINT "activity_modifier_source_chk" CHECK (char_length("source") >= 1),
-    CONSTRAINT "activity_modifier_confidence_chk" CHECK ("confidence" IN ('high', 'medium', 'low')),
     CONSTRAINT "activity_modifier_hashes_chk" CHECK (array_position("modifier_hashes", NULL) IS NULL),
     -- Ranges for the same activity version can never overlap. Ranges are half-open: [starts_at, ends_at).
     -- The GiST index behind this constraint also serves the PGCR lookup

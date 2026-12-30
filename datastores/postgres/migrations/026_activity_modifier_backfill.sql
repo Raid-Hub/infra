@@ -70,6 +70,61 @@ FROM (VALUES
     ('2023-11-14 17:00+00', '2023-11-21 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
     ('2023-11-21 17:00+00', '2023-11-28 17:00+00', '{426976067,3810297122}'::bigint[]) -- Solar + Strand
 ) AS w(starts_at, ends_at, hashes)
+JOIN "definitions"."activity_definition" a ON a.id IN (9, 10, 11, 12)
+WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
+ON CONFLICT DO NOTHING;
+
+-- Season of the Witch, Crota's End: from the week its Master version opened.
+INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
+SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes
+FROM (VALUES
+    ('2023-09-19 17:00+00', '2023-09-26 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-09-26 17:00+00', '2023-10-03 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-10-03 17:00+00', '2023-10-10 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2023-10-10 17:00+00', '2023-10-17 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-10-17 17:00+00', '2023-10-24 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-10-24 17:00+00', '2023-10-31 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2023-10-31 17:00+00', '2023-11-07 17:00+00', '{426976067,3810297122}'::bigint[]), -- Solar + Strand
+    ('2023-11-07 17:00+00', '2023-11-14 17:00+00', '{3196075844,3810297122}'::bigint[]), -- Void + Strand
+    ('2023-11-14 17:00+00', '2023-11-21 17:00+00', '{2691200658,3810297122}'::bigint[]), -- Arc + Strand
+    ('2023-11-21 17:00+00', '2023-11-28 17:00+00', '{426976067,3810297122}'::bigint[]) -- Solar + Strand
+) AS w(starts_at, ends_at, hashes)
+JOIN "definitions"."activity_definition" a ON a.id IN (13)
+WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
+ON CONFLICT DO NOTHING;
+
+-- Season of the Wish: Solar all season; Stasis and Strand alternate weekly.
+INSERT INTO "definitions"."activity_modifier" ("activity_id", "version_id", "starts_at", "ends_at", "modifier_hashes")
+SELECT a.id, 4, w.starts_at::timestamptz, w.ends_at::timestamptz, w.hashes
+FROM (VALUES
+    ('2023-11-28 17:00+00', '2023-12-05 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2023-12-05 17:00+00', '2023-12-12 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2023-12-12 17:00+00', '2023-12-19 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2023-12-19 17:00+00', '2023-12-26 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2023-12-26 17:00+00', '2024-01-02 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-01-02 17:00+00', '2024-01-09 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-01-09 17:00+00', '2024-01-16 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-01-16 17:00+00', '2024-01-23 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-01-23 17:00+00', '2024-01-30 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-01-30 17:00+00', '2024-02-06 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-02-06 17:00+00', '2024-02-13 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-02-13 17:00+00', '2024-02-20 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-02-20 17:00+00', '2024-02-27 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-02-27 17:00+00', '2024-03-05 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-03-05 17:00+00', '2024-03-12 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-03-12 17:00+00', '2024-03-19 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-03-19 17:00+00', '2024-03-26 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-03-26 17:00+00', '2024-04-02 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-04-02 17:00+00', '2024-04-09 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-04-09 17:00+00', '2024-04-16 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-04-16 17:00+00', '2024-04-23 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-04-23 17:00+00', '2024-04-30 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-04-30 17:00+00', '2024-05-07 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-05-07 17:00+00', '2024-05-14 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-05-14 17:00+00', '2024-05-21 17:00+00', '{426976067,3809788899}'::bigint[]), -- Stasis + Solar
+    ('2024-05-21 17:00+00', '2024-05-28 17:00+00', '{426976067,3810297122}'::bigint[]), -- Strand + Solar
+    ('2024-05-28 17:00+00', '2024-06-04 17:00+00', '{426976067,3809788899}'::bigint[]) -- Stasis + Solar
+) AS w(starts_at, ends_at, hashes)
 JOIN "definitions"."activity_definition" a ON a.id IN (9, 10, 11, 12, 13)
 WHERE EXISTS (SELECT 1 FROM "definitions"."version_definition" WHERE id = 4)
 ON CONFLICT DO NOTHING;

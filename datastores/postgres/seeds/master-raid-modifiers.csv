@@ -3,13 +3,16 @@
 #
 # activity_ids: 9 Vault of Glass, 10 Vow, 11 King's Fall, 12 Root of Nightmares, 13 Crota's End, 14 Salvation's Edge
 # modifiers:    426976067 Solar, 2691200658 Arc, 3196075844 Void, 3809788899 Stasis, 3810297122 Strand
-#               68890788 Air Superiority, 197794292 Champion Foes, 1990363418 Champion Foes, 2751349583 Match Game, 3101164718 Chaff
+#               68890788 Air Superiority, 197794292+1990363418 Champion Foes (Vault), 40182179+3307318061 (Vow), 2006149364+4038464106 (King's Fall),
+#               2751349583 Match Game, 3101164718 Chaff
 # source:       what the line rests on; "usage" is heavy weapon usage in Master clears.
 #
 starts_at,ends_at,activity_ids,modifiers,source
 
-# --- Vault of Glass fixed set, before weekly surges ---
+# --- Fixed sets before weekly surges ---
 2021-07-06T17:00:00Z,2023-02-28T17:00:00Z,9,68890788+197794292+1990363418+2751349583+3101164718,fixed set
+2022-04-19T17:00:00Z,2023-02-28T17:00:00Z,10,40182179+2751349583+3101164718+3307318061,fixed set
+2022-09-20T17:00:00Z,2023-02-28T17:00:00Z,11,2006149364+2751349583+3101164718+4038464106,fixed set
 
 # --- Season of Defiance ---
 2023-03-21T17:00:00Z,2023-03-28T17:00:00Z,9,3196075844+3810297122,post agrees
